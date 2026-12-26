@@ -147,7 +147,7 @@ function home(){
   const u=$('#user'),v=u.value||me;u.innerHTML=shown().map(x=>`<option value="${esc(x.name)}" ${busyUsers.includes(x.name)?'disabled':''}>${esc(x.name)}${busyUsers.includes(x.name)?' (en uso)':''}</option>`).join('')||'<option value="">Crea tu primer usuario</option>';
  if(shown().some(x=>x.name===v))u.value=v;
  if(busyUsers.includes(u.value))u.value=shown().find(x=>!busyUsers.includes(x.name))?.name||'';
- $('#off').innerHTML=offOpen&&!multi?offHTML():'';
+ $('#off').innerHTML=offOpen&&!multi&&!(server&&db.cfg.multi)?offHTML():'';
  $('#adm').hidden=cur()?.role!=='admin';$('#pw').hidden=!cur()?.pass;who();
  const np=myMatches(u.value).length;$('#multi').textContent='🌐 Multijugador'+(np?` (${np} pendiente${np===1?'':'s'})`:'');
  $('#solo').textContent=paused[u.value+'|'+$('#mode').value]?'Continuar':'Jugar';
@@ -340,7 +340,7 @@ function resume(k){
  $('#home').style.display='none';$('#game').style.display='block';render();
  end=Date.now()+Math.max(1000,p.left);
 }
-function leave(){if(G?.async&&server)post({action:'match',leave:true,bye:true,name:me,id:G.id,names:G.names}).catch(()=>{});release();if(G&&!G.async&&!G.over&&G.names.includes(me))saveGame(out(me)?'rendición':'abandono','Derrota');clearTimeout(poll);if(multi)post({action:'sync',name:me,leave:true}).catch(()=>{});multi=false;G=null;close();$('#chat').style.display='none';$('#game').style.display='none';$('#home').style.display='';home()}
+function leave(){offOpen=false;offSel.clear();if(G?.async&&server)post({action:'match',leave:true,bye:true,name:me,id:G.id,names:G.names}).catch(()=>{});release();if(G&&!G.async&&!G.over&&G.names.includes(me))saveGame(out(me)?'rendición':'abandono','Derrota');clearTimeout(poll);if(multi)post({action:'sync',name:me,leave:true}).catch(()=>{});multi=false;G=null;close();$('#chat').style.display='none';$('#game').style.display='none';$('#home').style.display='';home()}
 $('#exit').onclick=async()=>{
  if(G?.async){
   if(G.over||out(me))return leave();
