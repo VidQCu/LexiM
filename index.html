@@ -41,6 +41,9 @@ select{-webkit-user-select:none;user-select:none}
 .c.ini{background:#f2901d;font-size:calc(60cqw / var(--n,15));box-shadow:inset 0 0 0 2px #fff}
 #box details{border-bottom:1px solid #ddd;padding:7px 0;line-height:1.45}#box summary{font:900 16px Fraunces,serif;cursor:pointer}#box details p{margin:6px 0}.sq{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:5px;color:#fff;font:800 11px Nunito;vertical-align:middle}.sq.ini{background:#f2901d;font-size:18px}
 .lt{display:inline-grid;place-items:center;position:relative;width:30px;height:32px;margin:2px;border-radius:5px;background:#f3da8f;box-shadow:0 2px #b99a4a;font:900 17px Fraunces,serif;vertical-align:middle}.lt small{position:absolute;right:2px;bottom:0;font:800 8px Nunito}.lt.DL,.lt.DP{border:3px solid var(--k);background:#f3da8f}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two label{margin:4px 0;min-width:0}.two select{display:block;width:100%;margin-top:3px}.tm{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.tm input[type=range]{flex:1;min-width:110px;padding:0;border:0}
+.file{display:inline-block;margin:0;background:#e3efec;box-shadow:0 3px #8aa7a1;border-radius:10px;padding:9px 12px;font-weight:800;font-size:14px;cursor:pointer}
+#furl{filter:blur(4px);opacity:.45;transition:.2s}#furl:focus{filter:none;opacity:1}
 </style></head><body>
 <main id="home" class="card">
  <h1 id="title">LexiMix</h1>
@@ -58,7 +61,6 @@ select{-webkit-user-select:none;user-select:none}
 </main>
 <div id="modal"><div class="card" id="box"></div></div><div id="toast"></div><div id="line"></div><div id="chat" class="card"><div class="row"><b class="g">Chat</b><button class="s" id="clr">Limpiar</button><button class="s" id="cx">Cerrar</button></div><div class="row" id="tabs"></div><div id="wrap"><div id="msgs"></div><button class="s" id="down" aria-label="Ir al último mensaje">↓</button></div><div class="row"><input id="cm" class="g" maxlength="200" placeholder="Escribe un mensaje"><button id="cs">Enviar</button></div></div>
 <script>
-
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const LANG={es:'Español',en:'English',it:'Italiano'};
 const DIST={es:'A12:1 E12:1 O9:1 I6:1 S6:1 N5:1 L4:1 R5:1 U5:1 D5:2 T4:1 C4:3 G2:2 B2:3 M2:3 P2:3 H2:4 F1:4 V1:4 Y1:4 Q1:5 J1:8 Ñ1:8 X1:8 Z1:10',
@@ -88,8 +90,12 @@ async function connect(force){
  server=false;
  try{server=(await(await get('?action=ping')).json()).app==='LexiMix';
   if(server){const d=await(await get('?action=db')).json();
+   const mine=db.reset||0,theirs=d.reset||0;
+   if(theirs>mine)db={t:d.t,reset:theirs,cfg:{...d.cfg,url:db.cfg.url},users:d.users||[],games:d.games||[]};
+   else if(theirs===mine){
    if(d.t>=db.t){db.cfg={...d.cfg,url:db.cfg.url};db.users=d.users;db.t=d.t}
-   const g={};[...db.games,...(d.games||[])].forEach(x=>{if(g[x.id]?.hid)x.hid=1;g[x.id]=x});db.games=Object.values(g);await save();home();presence();
+   const g={};[...db.games,...(d.games||[])].forEach(x=>{if(g[x.id]?.hid)x.hid=1;g[x.id]=x});db.games=Object.values(g);}
+   await save();home();presence();
    for(const l in LANG)if(force||!dict[l]){status('Descargando '+LANG[l]+'…');await setDict(l,await(await get('?action=dict&lang='+l)).text())}}
  }catch(e){}
  home();
@@ -97,7 +103,7 @@ async function connect(force){
 // ---------- interfaz ----------
 let tt;function toast(m,cls=''){const t=$('#toast');t.className=cls;t.innerHTML=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3500)}
 let mres;function close(v){$('#modal').style.display='none';const r=mres;mres=null;r&&r(v)}
-function ask(html,btns=[['Cerrar']]){close(null);$('#box').innerHTML=html+'<div class="row"></div>';
+function ask(html,btns=[['Cerrar']]){close(null);$('#box').style.maxWidth='';$('#box').innerHTML=html+'<div class="row"></div>';
  btns.forEach(([t,v])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>close(v);$('#box').lastChild.append(b)});
  $('#modal').style.display='grid';return new Promise(r=>mres=r)}
 function status(m){$('#status').textContent=m}
@@ -130,12 +136,12 @@ $('#nu').onkeydown=e=>{if(e.key==='Escape')hideNew();if(e.key==='Enter')$('#add'
 let hold;$('#title').onpointerdown=()=>hold=setTimeout(gate,3000);
 ['pointerup','pointerleave','pointercancel'].forEach(e=>$('#title').addEventListener(e,()=>clearTimeout(hold)));
 $('#title').oncontextmenu=e=>e.preventDefault();
-const fields=c=>`<label>Tamaño <select id="fz">${[[15,'Clásico 15×15'],[11,'Mini 11×11 (60 fichas)'],[17,'Grande 17×17']].map(([v,t])=>`<option value="${v}" ${v===(c.size||15)?'selected':''}>${t}</option>`).join('')}</select></label>
-<label>Tablero <select id="fb">${Object.entries(BOARDS).map(([k,b])=>`<option value="${k}" ${k===c.board?'selected':''}>${b[0]}</option>`).join('')}</select></label>
+const fields=c=>`<div class="two"><label>Tamaño <select id="fz">${[[15,'Clásico 15×15'],[11,'Mini 11×11 (60 fichas)'],[17,'Grande 17×17']].map(([v,t])=>`<option value="${v}" ${v===(c.size||15)?'selected':''}>${t}</option>`).join('')}</select></label>
+<label>Tablero <select id="fb">${Object.entries(BOARDS).map(([k,b])=>`<option value="${k}" ${k===c.board?'selected':''}>${b[0]}</option>`).join('')}</select></label></div>
 <div>Idiomas (de 1 a 3):<br>${Object.entries(LANG).map(([k,n])=>`<label class="ck"><input type="checkbox" class="fl" value="${k}" ${c.langs.includes(k)?'checked':''}> ${n}${dict[k]?'':' (sin cargar)'}</label>`).join('')}</div>
-<label><input type="checkbox" id="ft" ${c.timed?'checked':''}> Tiempo por turno: <b id="tv">${c.time}</b> s<br><input type="range" min="20" max="50" id="fs" value="${c.time}" oninput="tv.textContent=value"></label>`;
+<div class="tm"><label><input type="checkbox" id="ft" ${c.timed?'checked':''}> Tiempo por turno: <b id="tv">${c.time}</b> s</label><input type="range" min="20" max="50" id="fs" value="${c.time}" oninput="tv.textContent=value"></div>`;
 function readFields(){const langs=[...document.querySelectorAll('.fl:checked')].map(x=>x.value);return{size:+$('#fz').value,board:$('#fb').value,langs:langs.length?langs:['es'],timed:$('#ft').checked,time:+$('#fs').value}}
-$('#opts').onclick=async()=>{const p=ask('<h2>Opciones de juego</h2>'+fields(conf()),[['Guardar',1],['Cancelar']]);let f;const b=$('#box').lastChild.firstChild,o=b.onclick;b.onclick=()=>{f=readFields();o()};if(await p){pref=f;try{localStorage.lm_pref=JSON.stringify(f)}catch(e){}}};
+$('#opts').onclick=async()=>{const p=ask('<h2>Opciones de juego</h2>'+fields(conf()),[['Guardar',1],['Cancelar']]);$('#box').style.maxWidth='430px';let f;const b=$('#box').lastChild.firstChild,o=b.onclick;b.onclick=()=>{f=readFields();o()};if(await p){pref=f;try{localStorage.lm_pref=JSON.stringify(f)}catch(e){}}};
 const END={completa:'Juego completo',abandono:'Finalizado por abandono','rendición':'Terminado por rendición'};
 function scores(adm){const by={};db.games.filter(g=>g.score>0&&!g.hid&&(!g.end||g.end==='completa')).forEach(g=>(by[g.user]=by[g.user]||[]).push(g));
  return Object.entries(by).map(([u,l])=>[u,l.sort((a,b)=>b.score-a.score).slice(0,6)]).sort((a,b)=>b[1][0].score-a[1][0].score).map(([u,l])=>`<div class="hs"><b>${esc(u)}</b>${l.map(g=>{const w=esc(g.words.join(', ')||'Sin palabras');return`<span title="${w}" data-w="${w}">${g.score}<small>${new Date(g.date).toLocaleDateString()}</small>${adm?`<button data-x="${esc(g.id)}">✕</button>`:''}</span>`}).join('')}</div>`).join('')||'<p>Aún no hay partidas completas.</p>'}
@@ -167,12 +173,22 @@ function admin(){
 <label><input type="checkbox" id="fc" ${db.cfg.chat?'checked':''}> Chat (botón en partidas multijugador)</label>
 <label>Intentos por turno para una palabra válida <select id="fr">${[2,3,4].map(n=>`<option ${n==(db.cfg.tries||2)?'selected':''}>${n}</option>`).join('')}</select></label>
 <label>URL de Apps Script<br><input id="furl" style="width:100%" value="${esc(db.cfg.url)}"></label>
-<div class="row"><button id="test">Probar y actualizar diccionarios</button><button id="sv">Guardar parámetros</button></div>
+<div class="row"><button id="test">Probar y actualizar diccionarios</button><button id="sv">Guardar parámetros</button><button class="s" id="rst">Reinicializar app</button></div>
 <label><input type="checkbox" id="ff" ${db.cfg.full?'checked':''}> Fichas completas en un solo idioma (español no usa: K, W; italiano no usa: J, K, W, X, Y)</label>
-<label>Cargar diccionario TXT <select id="dl">${Object.entries(LANG).map(([k,n])=>`<option value="${k}">${n}</option>`)}</select> <input type="file" id="df" accept=".txt"></label>
+<div class="row"><span>Diccionario TXT</span><select id="dl">${Object.entries(LANG).map(([k,n])=>`<option value="${k}">${n}</option>`)}</select> <label class="file">📂 Elegir archivo<input type="file" id="df" accept=".txt" hidden></label></div>
 <h2>Usuarios</h2><div class="row"><input id="au" class="g" placeholder="Nombre"><input id="ac" type="password" class="g" placeholder="Contraseña (opcional)"><select id="ar"><option>jugador</option><option>admin</option></select><button id="ab">Crear usuario</button></div><table>${db.users.map((u,i)=>`<tr><td>${esc(u.name)} ${u.pass?'🔒':''} <button class="s" data-i="${i}" title="Historial">i</button></td><td><select data-role="${i}"><option>jugador</option><option ${u.role==='admin'?'selected':''}>admin</option></select></td><td><button class="s" data-ed="${i}">Editar</button> <button class="s" data-eye="${i}" title="${u.hidden?'Mostrar':'Ocultar'} en la lista">${u.hidden?'🙈':'👁'}</button> <button class="s" data-del="${i}">Eliminar</button></td></tr>`).join('')}</table>
 <h2>Mejores puntajes</h2>${scores(true)}`);
  const apply=()=>{Object.assign(db.cfg,readFields(),{url:$('#furl').value.trim(),multi:$('#fm').checked,full:$('#ff').checked,chat:$('#fc').checked,tries:+$('#fr').value});pref={};try{delete localStorage.lm_pref}catch(e){}};
+ $('#rst').onclick=async()=>{
+  const v=await ask('<h2>Reinicializar app</h2><p><b>Restaurar parámetros:</b> vuelve a tablero, idiomas, tiempo e intentos iniciales. Conserva usuarios, puntajes y la URL.</p><p><b>Borrar este dispositivo:</b> elimina usuarios, puntajes, y parámetros guardados aquí. Conserva los diccionarios. Lo que está en Drive no se borra y se vuelve a descargar.</p><p><b>Restaurar App:</b> elimina usuarios, puntajes, historial y chats, también en Drive, y restaura los parámetros. Conserva la URL y los diccionarios.</p>',[['Restaurar parámetros','p'],['Borrar este dispositivo','d'],['Restaurar App','a'],['Cancelar']]);
+  if(!v)return admin();
+  if(v==='d'&&!await ask('<h2>¿Seguro?</h2><p>Se perderá lo que no se haya sincronizado con Drive.</p>',[['Sí, borrar',1],['Cancelar']]))return admin();
+  if(v==='a'&&!await ask('<h2>¿Restaurar App?</h2><p>Se borrará todo para todos los dispositivos. No se puede deshacer desde la app.</p>',[['Sí, restaurar todo',1],['Cancelar']]))return admin();
+  pref={};try{localStorage.removeItem('lm_pref')}catch(e){}
+  if(v==='d'){if(idb)await new Promise(res=>{const r=idb.transaction('k','readwrite').objectStore('k').delete('db');r.onsuccess=r.onerror=res});return location.reload()}
+  if(v==='a'){const now=Date.now();db={t:now,reset:now,cfg:{url:db.cfg.url},users:[],games:[]};me=''}
+  db.cfg={url:db.cfg.url,size:15,board:'clasico',langs:['es'],timed:false,time:40,multi:false,chat:false,tries:2,full:false};await save(true);home();toast(v==='a'?'App restaurada':'Parámetros restaurados');admin();
+ };
  $('#sv').onclick=()=>{apply();save(true);home();close();toast('Parámetros guardados')};
  $('#test').onclick=async()=>{apply();db.cfg.url=$('#furl').value.trim();toast('Conectando…');await connect(true);toast(server?'Script validado':'No responde como LexiMix: revisa la implementación');admin()};
  $('#df').onchange=async e=>{const buf=await e.target.files[0].arrayBuffer();let t=new TextDecoder().decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(buf);const l=$('#dl').value,n=await setDict(l,t);toast(n?`${LANG[l]}: ${n} palabras cargadas`:'El archivo no tiene palabras válidas');home()};
