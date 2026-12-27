@@ -179,7 +179,9 @@ function home(){
  if(busyUsers.includes(u.value))u.value=shown().find(x=>!busyUsers.includes(x.name))?.name||'';
  $('#off').innerHTML=offOpen&&!multi&&!(server&&db.cfg.multi)?offHTML():'';
  $('#adm').hidden=cur()?.role!=='admin';$('#pw').hidden=!cur()?.pass;who();
- const np=myMatches(u.value).length;$('#multi').textContent='🌐 Multijugador'+(np?` (${np} pendiente${np===1?'':'s'})`:'');
+ const pm=myMatches(u.value),np=pm.length,nd=pm.filter(m=>myTurn(m,u.value)).length,mb=$('#multi');
+ mb.textContent='🌐 Multijugador'+(np?` (${np} pendiente${np===1?'':'s'}${nd?` · 🔔 ${nd}`:''})`:'');
+ mb.title=pm.map(m=>turnText(m,u.value)).join('\n');mb.style.outline=nd?'3px solid #c0392b':'';bell();
  $('#solo').textContent=has(u.value+'|'+$('#mode').value)?'Continuar':'Jugar';
  const dn=server?'Drive conectado':'Sin conexión a Drive';
  $('#status').innerHTML=`<span title="${dn}" aria-label="${dn}">${server?'🟢':'🔴'}</span> &nbsp; 📚 ${Object.keys(dict).map(l=>l.toUpperCase()).join(', ')||'—'}`+(server&&!db.cfg.multi?'<br><small>Multijugador desactivado en Administración.</small>':'');
@@ -216,6 +218,28 @@ async function openMatch(id){
  $('#home').style.display='none';$('#game').style.display='block';render();watch();
 }
 let offOpen=false,offSel=new Set;
+let turnList=null,turnBusy=false;const turnSeen=new Set;
+const rivalsOf=(m,n)=>m.names.filter(x=>x!==n).join(', ');
+const turnText=(m,n)=>`Con ${rivalsOf(m,n)}: ${m.over?'terminada':myTurn(m,n)?'🔔 tu turno':'turno de '+m.names[m.turn]} (${m.names.map((x,k)=>x+' '+m.scores[k]).join(', ')})`;
+const bellEl=document.createElement('button');
+bellEl.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:5;display:none';
+document.body.appendChild(bellEl);bellEl.onclick=()=>toast(esc(bellEl.title));
+function bell(){
+ const l=G&&turnList?.n===me?turnList.l.map(m=>db.matches?.[m.id]?.rev>=m.rev?db.matches[m.id]:m).filter(m=>!m.del&&m.id!==G.id&&myTurn(m,me)):[];
+ bellEl.style.display=l.length?'':'none';bellEl.textContent='🔔 '+l.length;bellEl.title=l.map(m=>turnText(m,me)).join('\n');
+}
+async function checkTurns(){
+ const n=G?me:$('#user').value;if(!server||!n||document.hidden||turnBusy)return;turnBusy=true;
+ try{const r=await(await get('?action=turns&name='+encodeURIComponent(n))).json();
+  if(r.turns){turnList={n,l:r.turns};
+   const fresh=r.turns.filter(m=>myTurn(m,n)&&m.id!==G?.id&&!turnSeen.has(n+m.id+m.rev));fresh.forEach(m=>turnSeen.add(n+m.id+m.rev));
+   if(fresh.length){toast(fresh.length>1?`Tienes ${fresh.length} partidas esperando tu turno`:`🔔 Es tu turno en la partida con ${esc(rivalsOf(fresh[0],n))}`);navigator.vibrate?.(200)}
+   if(!G&&r.turns.some(m=>!(db.matches?.[m.id]?.rev>=m.rev))){await pull();if(!G)drawOff()}
+  }}catch(e){}
+ turnBusy=false;bell();
+}
+setInterval(checkTurns,30000);setTimeout(checkTurns,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTurns()});
 function offHTML(){
  const list=myMatches(me);
  return '<div class="box offp"><div style="text-align:left"><p>Juega a tu ritmo: cada jugador responde cuando se conecte. Sin límite de tiempo.</p>'+
@@ -274,7 +298,7 @@ function manual(){
  S('9. Fin de la partida',`<p>Termina cuando alguien se queda sin fichas y la bolsa está vacía, o al confirmar el final tras los pases. A cada jugador se le resta el valor de las fichas que le quedan; gana el mayor puntaje.</p><p><b>Terminar juego (Jugar solo):</b> con la bolsa en 0, pulsa <b>Salir</b> y <b>Terminar juego</b>. Se restan las fichas del atril y queda como <b>Completado Forzado</b>; cuenta para mejores puntajes.</p><p><b>Rendirse (2 jugadores):</b> el rival debe aceptar; al tercer pedido seguido ya no hace falta. Con 3 o 4 puedes retirarte y los demás siguen.</p><p>Si solo queda un jugador, la partida se cierra; con más de 10 turnos gana quien queda, sin sumar a mejores puntajes.</p>`)+
  S('10. Chat y puntajes',`<p>En partidas en vivo, el botón 💬 aparece si está habilitado; en partidas por turnos está siempre, para dejar mensajes. Con 3 o 4 jugadores puedes escribir en privado.</p><p><b>Mejores puntajes</b> incluye solo partidas completas; toca un puntaje para ver sus palabras.</p>`)+
  S('11. Pausar y jugar por turnos','<p><b>Pausar para después</b> (solo o contra CPU): pulsa <b>Salir</b> y luego <b>Continuar</b> en el inicio, con el mismo usuario y modo. La partida se guarda sola tras cada cambio y, con conexión, se sincroniza para continuar en otro dispositivo.</p><p>Si Administración lo permite, toca una palabra de una jugada ya hecha para ver su significado; no está disponible mientras se arma una palabra. Los avisos se cierran tocando fuera o con Esc.</p><p><b>Por turnos:</b> cada partida muestra los puntajes. Si ambos están conectados verás 🟢 y las fichas que el otro va colocando, sin reloj ni cierre por tiempo.</p><p>En el inicio, 🟢 indica conexión con Drive y 🔴 sin conexión; 📚 muestra los diccionarios cargados.</p>')+
- S('12. Jugadores','<p>Se recuerda el último usuario del dispositivo. Si está en uso aparece 🔒 y debes elegir en <b>Seleccionar jugador</b>. Pasa el cursor (o toca) el nombre de un jugador en la partida, la sala o las partidas por turnos para ver su última conexión.</p><p>Para una partida por turnos pulsa <b>Seleccionar usuarios</b>, elige de 1 a 3 rivales, <b>Agregar</b> y <b>Crear partida</b>.</p>')+
+ S('12. Jugadores','<p>Se recuerda el último usuario del dispositivo. Si está en uso aparece 🔒 y debes elegir en <b>Seleccionar jugador</b>. Pasa el cursor (o toca) el nombre de un jugador en la partida, la sala o las partidas por turnos para ver su última conexión.</p><p>Para una partida por turnos pulsa <b>Seleccionar usuarios</b>, elige de 1 a 3 rivales, <b>Agregar</b> y <b>Crear partida</b>.</p><p>Si es tu turno en una partida pendiente, verás un aviso y 🔔. Pasa el cursor por <b>🌐 Multijugador</b> para ver el detalle. Durante otra partida, toca 🔔. Los avisos llegan con la app abierta.</p>')+
  S('13. Administración','<p><b>Significado de palabra jugada</b> (activo al inicio) permite consultar palabras; los enlaces a <b>RAE</b> y <b>Google</b> vienen desactivados.</p><p><b>Reinicializar app</b> ofrece:<br>• <b>Sanear usuarios:</b> pone a todos en 0 (resultados, historial y partidas pendientes o pausadas). Conserva usuarios, contraseñas, ocultos, parámetros y chats.<br>• <b>Restaurar parámetros:</b> vuelve a las opciones iniciales. Conserva usuarios, puntajes y la URL.<br>• <b>Borrar este dispositivo:</b> elimina lo guardado aquí, salvo diccionarios; lo de Drive se vuelve a descargar.<br>• <b>Restaurar App:</b> elimina usuarios, puntajes, historial y chats, también en Drive, y restaura parámetros. Conserva la URL y los diccionarios.</p>'),[['Entendido']]);
 }
 $('#help').onclick=manual;
