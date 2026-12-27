@@ -160,13 +160,16 @@ const mm=(a,b)=>{const r={...a};for(const k in b||{})if(!r[k]||b[k].rev>r[k].rev
 const myMatches=n=>Object.values(db.matches||{}).filter(m=>!m.del&&m.names.includes(n)&&!m.seen?.includes(n));
 const myTurn=(m,n)=>!m.over&&(m.sur?m.names[m.sur.by]!==n:m.names[m.turn]===n);
 function takeCfg(d){if(d.cfg&&(d.ct||0)>=(db.ct||0)){db.cfg={...d.cfg,url:db.cfg.url};db.ct=d.ct||0}}
-let dev='',inUse='',busyUsers=[];
+let dev='',inUse='',busyUsers=[],lastSeen={};
+const lastTxt=n=>{const t=lastSeen[n];return n+': '+(!t?'sin conexión registrada':Date.now()-t<90000?'en línea':'última conexión '+new Date(t).toLocaleString())};
+document.addEventListener('mouseover',e=>{const x=e.target.closest('[data-u]');if(x)x.title=lastTxt(x.dataset.u);else if(e.target.id==='user'&&e.target.value)e.target.title=lastTxt(e.target.value)});
+document.addEventListener('click',e=>{const x=e.target.closest('span[data-u]');if(x)toast(esc(lastTxt(x.dataset.u)))});
 try{dev=localStorage.lm_dev||(localStorage.lm_dev=Math.random().toString(36).slice(2))}catch(e){dev=Math.random().toString(36).slice(2)}
 const useMsg=n=>toast(esc(n)+' tiene un juego abierto en otro dispositivo');
 async function claim(n){if(!server)return true;try{const r=await post({action:'use',name:n,dev});if(r.ok===false){useMsg(n);return false}}catch(e){}inUse=n;try{localStorage.lm_last=n}catch(e){}return true}
 function release(){if(inUse&&server)post({action:'use',name:inUse,dev,release:true}).catch(()=>{});inUse=''}
 window.addEventListener('pagehide',()=>{if(inUse&&server)navigator.sendBeacon?.(db.cfg.url,JSON.stringify({action:'use',name:inUse,dev,release:true}))});
-async function beat(){if(!server)return;try{const r=await post({action:'use',name:inUse,dev,names:db.users.map(u=>u.name)});if(r.ok===false)useMsg(inUse);
+async function beat(){if(!server)return;try{const r=await post({action:'use',name:inUse,dev,names:db.users.map(u=>u.name)});lastSeen=r.last||lastSeen;if(r.ok===false)useMsg(inUse);
  if(String(r.busy||[])!==String(busyUsers)){busyUsers=r.busy||[];if(!inUse)home()}}catch(e){}}
 setInterval(beat,6000);
 function home(){
@@ -216,7 +219,7 @@ let offOpen=false,offSel=new Set;
 function offHTML(){
  const list=myMatches(me);
  return '<div class="box offp"><div style="text-align:left"><p>Juega a tu ritmo: cada jugador responde cuando se conecte. Sin límite de tiempo.</p>'+
-  (list.map(m=>`<div class="row"><span class="g">Con ${esc(m.names.filter(n=>n!==me).join(', '))}<br><small>${m.names.map((n,k)=>esc(n)+': '+m.scores[k]).join(' | ')}</small><br><small>${m.over?'Terminada: ver resultado':myTurn(m,me)?'🟢 Tu turno':'⏳ Turno de '+esc(m.names[m.turn])}</small></span><button data-m="${m.id}">Abrir</button></div>`).join('')||'<p>No tienes partidas abiertas.</p>')+
+  (list.map(m=>`<div class="row"><span class="g">Con ${esc(m.names.filter(n=>n!==me).join(', '))}<br><small>${m.names.map((n,k)=>`<span data-u="${esc(n)}">${esc(n)}</span>: ${m.scores[k]}`).join(' | ')}</small><br><small>${m.over?'Terminada: ver resultado':myTurn(m,me)?'🟢 Tu turno':'⏳ Turno de '+esc(m.names[m.turn])}</small></span><button data-m="${m.id}">Abrir</button></div>`).join('')||'<p>No tienes partidas abiertas.</p>')+
   '<h2>Nueva partida</h2>'+(offSel.size?'<p>'+[...offSel].map(esc).join(', ')+'</p>':'<p><small>Sin rivales seleccionados.</small></p>')+'<div class="row"><button class="s" id="pick">Seleccionar usuarios</button><button id="mk">Crear partida</button></div></div></div>';
 }
 const drawOff=()=>multi&&!G?render():home();
@@ -251,7 +254,7 @@ const END={completa:'Juego completo',abandono:'Finalizado por abandono','rendici
 function scores(adm){const by={};db.games.filter(g=>g.score>0&&!g.hid&&(!g.end||g.end==='completa')).forEach(g=>(by[g.user]=by[g.user]||[]).push(g));
  return Object.entries(by).map(([u,l])=>[u,l.sort((a,b)=>b.score-a.score).slice(0,6)]).sort((a,b)=>b[1][0].score-a[1][0].score).map(([u,l])=>`<div class="hs"><b>${esc(u)}</b>${l.map(g=>{const w=esc(g.words.join(', ')||'Sin palabras');return`<span title="${w}" data-w="${w}">${g.score}<small>${new Date(g.date).toLocaleDateString()}</small>${adm?`<button data-x="${esc(g.id)}">✕</button>`:''}</span>`}).join('')}</div>`).join('')||'<p>Aún no hay partidas completas.</p>'}
 async function record_of(n){await hist();const l=db.games.filter(g=>g.user===n).sort((a,b)=>b.date.localeCompare(a.date));
- ask(`<h2>Historial de ${esc(n)}</h2>`+(l.map(g=>`<div class="hi"><b>${g.res||'—'}</b> · ${END[g.end||'completa']} · ${new Date(g.date).toLocaleString()}<br>${(g.finals||[[n,g.score]]).map(([x,v])=>esc(x)+': '+v).join(' | ')}<br><small>Palabras: ${esc(g.words.join(', ')||'ninguna')}</small></div>`).join('')||'<p>Sin partidas registradas.</p>'),[['Volver',1]]).then(v=>v&&admin())}
+ ask(`<h2>Historial de ${esc(n)}</h2>`+(l.map(g=>`<div class="hi"><b>${g.res||'—'}</b>${g.res==='Completado Forzado'?'':' · '+END[g.end||'completa']} · ${new Date(g.date).toLocaleString()}<br>${(g.finals||[[n,g.score]]).map(([x,v])=>esc(x)+': '+v).join(' | ')}<br><small>Palabras: ${esc(g.words.join(', ')||'ninguna')}</small></div>`).join('')||'<p>Sin partidas registradas.</p>'),[['Volver',1]]).then(v=>v&&admin())}
 $('#box').addEventListener('click',e=>{const x=e.target.closest('[data-x]'),w=e.target.closest('[data-w]');
  if(x){const g=db.games.find(g=>g.id===x.dataset.x);if(g){g.hid=1;delete g.up;save(true);admin()}}else if(w)toast(w.dataset.w)});
 function manual(){
@@ -268,9 +271,11 @@ function manual(){
  S('6. Ejemplos de puntos',`<p>${casa()} = 3+1+1+1 = <b>6</b></p><p>${casa('DL')} C en ${Q('DL')}: 6+1+1+1 = <b>9</b></p><p>${casa('','DP')} A en ${Q('DP')}: 6 × 2 = <b>12</b></p><p>${casa('DL','DP')} Las dos: 9 × 2 = <b>18</b></p><p>Si una ficha forma a la vez otra palabra cruzada, se suman ambas. Usar 7 fichas en un turno da <b>+50</b>.</p>`)+
  S('7. Valor de las letras',Object.keys(by).sort((a,b)=>a-b).map(v=>`<p>${by[v].sort().map(L=>T(L,v)).join('')}</p>`).join('')+`<p><small>Según tus idiomas: ${c.langs.map(l=>LANG[l]).join(', ')}. Con “fichas completas”, las letras extra valen 8.</small></p>`)+
  S('8. Cambiar o pasar',`<p><b>Cambiar fichas:</b> márcalas y pulsa <b>Cambiar</b>. Se reemplazan al azar desde la bolsa y pierdes el turno.</p><p><b>Pasar:</b> cedes el turno. Si nadie juega durante una vuelta (mínimo 3 turnos), se propone finalizar y todos deben confirmar.</p>`)+
- S('9. Fin de la partida',`<p>Termina cuando alguien se queda sin fichas y la bolsa está vacía, o al confirmar el final tras los pases. A cada jugador se le resta el valor de las fichas que le quedan; gana el mayor puntaje.</p><p><b>Rendirse (2 jugadores):</b> el rival debe aceptar; al tercer pedido seguido ya no hace falta. Con 3 o 4 puedes retirarte y los demás siguen.</p><p>Si solo queda un jugador, la partida se cierra; con más de 10 turnos gana quien queda, sin sumar a mejores puntajes.</p>`)+
+ S('9. Fin de la partida',`<p>Termina cuando alguien se queda sin fichas y la bolsa está vacía, o al confirmar el final tras los pases. A cada jugador se le resta el valor de las fichas que le quedan; gana el mayor puntaje.</p><p><b>Terminar juego (Jugar solo):</b> con la bolsa en 0, pulsa <b>Salir</b> y <b>Terminar juego</b>. Se restan las fichas del atril y queda como <b>Completado Forzado</b>; cuenta para mejores puntajes.</p><p><b>Rendirse (2 jugadores):</b> el rival debe aceptar; al tercer pedido seguido ya no hace falta. Con 3 o 4 puedes retirarte y los demás siguen.</p><p>Si solo queda un jugador, la partida se cierra; con más de 10 turnos gana quien queda, sin sumar a mejores puntajes.</p>`)+
  S('10. Chat y puntajes',`<p>En partidas en vivo, el botón 💬 aparece si está habilitado; en partidas por turnos está siempre, para dejar mensajes. Con 3 o 4 jugadores puedes escribir en privado.</p><p><b>Mejores puntajes</b> incluye solo partidas completas; toca un puntaje para ver sus palabras.</p>`)+
- S('11. Pausar y jugar por turnos','<p><b>Pausar para después</b> (solo o contra CPU): pulsa <b>Salir</b> y luego <b>Continuar</b> en el inicio, con el mismo usuario y modo. La partida se guarda sola tras cada cambio y, con conexión, se sincroniza para continuar en otro dispositivo.</p><p>Si Administración lo permite, toca una palabra de una jugada ya hecha para ver su significado; no está disponible mientras se arma una palabra. Los avisos se cierran tocando fuera o con Esc.</p><p><b>Por turnos:</b> cada partida muestra los puntajes. Si ambos están conectados verás 🟢 y las fichas que el otro va colocando, sin reloj ni cierre por tiempo.</p><p>En el inicio, 🟢 indica conexión con Drive y 🔴 sin conexión; 📚 muestra los diccionarios cargados.</p>'),[['Entendido']]);
+ S('11. Pausar y jugar por turnos','<p><b>Pausar para después</b> (solo o contra CPU): pulsa <b>Salir</b> y luego <b>Continuar</b> en el inicio, con el mismo usuario y modo. La partida se guarda sola tras cada cambio y, con conexión, se sincroniza para continuar en otro dispositivo.</p><p>Si Administración lo permite, toca una palabra de una jugada ya hecha para ver su significado; no está disponible mientras se arma una palabra. Los avisos se cierran tocando fuera o con Esc.</p><p><b>Por turnos:</b> cada partida muestra los puntajes. Si ambos están conectados verás 🟢 y las fichas que el otro va colocando, sin reloj ni cierre por tiempo.</p><p>En el inicio, 🟢 indica conexión con Drive y 🔴 sin conexión; 📚 muestra los diccionarios cargados.</p>')+
+ S('12. Jugadores','<p>Se recuerda el último usuario del dispositivo. Si está en uso aparece 🔒 y debes elegir en <b>Seleccionar jugador</b>. Pasa el cursor (o toca) el nombre de un jugador en la partida, la sala o las partidas por turnos para ver su última conexión.</p><p>Para una partida por turnos pulsa <b>Seleccionar usuarios</b>, elige de 1 a 3 rivales, <b>Agregar</b> y <b>Crear partida</b>.</p>')+
+ S('13. Administración','<p><b>Significado de palabra jugada</b> (activo al inicio) permite consultar palabras; los enlaces a <b>RAE</b> y <b>Google</b> vienen desactivados.</p><p><b>Reinicializar app</b> ofrece:<br>• <b>Sanear usuarios:</b> pone a todos en 0 (resultados, historial y partidas pendientes o pausadas). Conserva usuarios, contraseñas, ocultos, parámetros y chats.<br>• <b>Restaurar parámetros:</b> vuelve a las opciones iniciales. Conserva usuarios, puntajes y la URL.<br>• <b>Borrar este dispositivo:</b> elimina lo guardado aquí, salvo diccionarios; lo de Drive se vuelve a descargar.<br>• <b>Restaurar App:</b> elimina usuarios, puntajes, historial y chats, también en Drive, y restaura parámetros. Conserva la URL y los diccionarios.</p>'),[['Entendido']]);
 }
 $('#help').onclick=manual;
 const fillScores=adm=>hist().then(()=>{const d=$('#hsc');if(d)d.innerHTML=scores(adm)});
@@ -402,8 +407,9 @@ $('#exit').onclick=async()=>{
  }
  if(!G||G.over||out(me))return leave();
  if(multi&&G.names.length>2){if(await ask('<h2>¿Retirarte?</h2><p>La partida sigue para los demás.</p>',[['Retirarme',1],['Seguir jugando']])&&G&&!G.over)retire(idx());return}
- const v=await ask('<h2>¿Qué quieres hacer?</h2><p>Al rendirte gana el otro jugador. Al tercer pedido seguido ya no se necesita su aceptación.</p>',[['Rendirse','r'],...(multi?[]:[['Pausar para después','p']]),['Abandonar partida','s'],['Seguir jugando']]);
+ const v=await ask('<h2>¿Qué quieres hacer?</h2><p>Al rendirte gana el otro jugador. Al tercer pedido seguido ya no se necesita su aceptación.</p>',[['Rendirse','r'],...(multi?[]:[['Pausar para después','p']]),...(!multi&&G.names.length===1&&!G.bag.length?[['Terminar juego','t']]:[]),['Abandonar partida','s'],['Seguir jugando']]);
  if(v==='p'){if(G&&!G.over)pause();return}
+ if(v==='t'){if(await ask('<h2>¿Terminar juego?</h2><p>Se restará de tu puntaje el valor de las fichas que quedan en el atril.</p>',[['Sí, terminar',1],['Seguir jugando']])&&G&&!G.over&&!G.bag.length){G.forced=true;pend={};finish();commit()}return}
  if(v==='s')return leave();if(v!=='r'||!G||G.over||G.sur)return;
  const i=idx();G.surN=G.surN||[0,0];
  if(!multi||++G.surN[i]>=3)return surrender(i);
@@ -494,11 +500,12 @@ function saveGame(end,res){
 function record(){
  if(recorded===G.id+me)return;recorded=G.id+me;const r=result()[0];
  if(G.async){G.seen=[...new Set([...(G.seen||[]),me])];G.rev++;db.matches[G.id]=G.seen.length>=G.names.length?{id:G.id,rev:G.rev,del:1}:clone(G)}
- saveGame(G.end?.closed?'abandono':G.end||out(me)?'rendición':'completa',{'¡Ganaste!':'Victoria',Perdiste:'Derrota',Empate:'Empate'}[r]||(G.end?'Sin ganador':'Completada'));
+ saveGame(G.end?.closed?'abandono':G.end||out(me)?'rendición':'completa',G.forced?'Completado Forzado':{'¡Ganaste!':'Victoria',Perdiste:'Derrota',Empate:'Empate'}[r]||(G.end?'Sin ganador':'Completada'));
  const [t,why]=result();
  ask(`<h2>${t}</h2><p>${why}</p>`+G.names.map((n,k)=>`<p>${esc(n)}: <b>${G.scores[k]}</b></p>`).join(''));
 }
 function result(){
+ if(G.forced)return['Completado Forzado','Se restaron del puntaje las fichas del atril.'];
  const o=G.end;
  if(o?.closed){const w=o.winner;return[w===me?'¡Ganaste!':w?'Perdiste':'Partida cerrada','La partida se ha cerrado por falta de jugadores.'+(w?' Este resultado no suma a mejores puntajes.':'')]}
  if(o)return o.winner===me?['¡Ganaste!',G.names.length>2?'Motivo: los demás se retiraron.':`Motivo: ${esc(o.loser)} se rindió.`]:['Perdiste',o.loser===me?'Motivo: te rendiste.':`Gana ${esc(o.winner)}.`];
@@ -513,7 +520,7 @@ function render(){
  if(drag?.ghost)return;
  $('#board').style.display=$('#rack').style.display=G?'':'none';
  for(const x of['ok','back','mix','swap','pass'])$('#'+x).hidden=!G;
- if(!G){const host=lobby.p[0];$('#bar').innerHTML=`Sala de espera (${lobby.p.length}/4)<br>${lobby.p.map(n=>'🟢 '+esc(n)).join(' &nbsp; ')}`;
+ if(!G){const host=lobby.p[0];$('#bar').innerHTML=`Sala de espera (${lobby.p.length}/4)<br>${lobby.p.map(n=>`<span data-u="${esc(n)}">🟢 ${esc(n)}</span>`).join(' &nbsp; ')}`;
   $('#info').innerHTML=`<div class="box">${lobby.p.length<4?lobby.online.map(n=>`<button class="s" data-inv="${esc(n)}">Invitar a ${esc(n)}</button>`).join('')||'<div>No hay más jugadores en línea.</div>':'<div>Sala completa.</div>'}<div>${host===me?`<button id="go" ${lobby.on.length<2?'disabled':''}>Comenzar partida</button>`:host?'Esperando que '+esc(host)+' comience':'Conectando…'}</div></div><div class="box"><div><b>Juegos offline</b></div><button class="s" id="async">Multijugador Offline (por turnos)${myMatches(me).length?` · ${myMatches(me).length} pendiente${myMatches(me).length===1?'':'s'}`:''} ${offOpen?'▲':'▼'}</button></div>${offOpen?offHTML():''}`;return}
  if(G.id+G.n!==lastN){lastN=G.id+G.n;swap=null;pend={};sel=null;lastCell=null;end=Date.now()+G.timer*1000;const x=lastMove();if(multi&&G.turn===idx()&&!G.over)toast((x&&x.type!=='válida'?said(x)+'. ':'')+'Te toca jugar')}
  const used=Object.values(pend).map(p=>p.id);
@@ -531,7 +538,7 @@ function render(){
  $('#swap').textContent=swap?'Cambiar':'Cambiar fichas';$('#swap').className=swap?'on':'s';
  if((multi||G.async)&&JSON.stringify(live())!==lastLive){lastLive=JSON.stringify(live());multi?sync():watch()}
  const asker=G.cpu?0:G.endReq&&askerNow(),mine=!multi&&!G.async||asker===idx();
- $('#bar').innerHTML=(multi?G.names.map(n=>(out(n)?'🏳️ ':online.includes(n)?'🟢 ':'🔴 ')+esc(n)).join(' &nbsp; ')+'<br>':'')+G.names.map((n,k)=>`${G.async?(online.includes(n)?'🟢 ':'⚪ '):''}${esc(n)}: ${G.scores[k]}`).join(' | ')+` | Bolsa: ${G.bag.length}<br>`+
+ $('#bar').innerHTML=(multi?G.names.map(n=>(out(n)?'🏳️ ':online.includes(n)?'🟢 ':'🔴 ')+esc(n)).join(' &nbsp; ')+'<br>':'')+G.names.map((n,k)=>`${G.async?(online.includes(n)?'🟢 ':'⚪ '):''}<span data-u="${esc(n)}">${esc(n)}</span>: ${G.scores[k]}`).join(' | ')+` | Bolsa: ${G.bag.length}<br>`+
   (G.over?result().join('. '):G.sur?(G.sur.by===idx()?`Esperando respuesta a tu rendición (intento ${G.surN[idx()]} de 3)`:`${esc(G.names[G.sur.by])} quiere rendirse. <button id="sy">Aceptar</button> <button class="s" id="sn">Rechazar</button>`):G.endReq?(mine?`Ya no hay más turnos disponibles. ¿Desea finalizar y validar ganador? <button id="yes">Finalizar</button> <button class="s" id="no">Seguir</button>`:`Esperando confirmación de ${esc(G.names[asker])}`):`Turno de ${esc(G.names[G.turn])} <span id="clock"></span>${G.async?'<br><small>Partida por turnos, sin límite de tiempo</small>':''}`);
  if(G.cpu&&G.turn===1&&!G.over&&!G.endReq&&cpuFor!==lastN){cpuFor=lastN;setTimeout(cpuMove,700,lastN)}
  if(multi&&G.chat||G.async)$('#bar').innerHTML+=`<button id="cbtn" class="${unread?'new':'s'}">💬${unread?' '+unread:''}</button>`;
