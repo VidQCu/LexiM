@@ -826,7 +826,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{drag?.ghost?.remove();drag=null;if(G){hint();render()}});
 setInterval(()=>{if(!G||!G.timer||G.over||G.endReq||G.sur||!$('#clock'))return;if(multi&&G.turn!==idx())return;const s=Math.ceil((end-Date.now())/1000);$('#clock').textContent='⏱ '+Math.max(0,s)+' s';if(s<=0&&can())pass('tiempo agotado')},500);
 (async()=>{idb=await openDB();db=await kv('db')||db;try{me=localStorage.lm_last||me}catch(e){}if(db.cfg.url==='https://script.google.com/macros/s/AKfycbz0MvuzpZ0TZJqgtNQTzuRPhMIK-B146Jg726Zw9aXrUN8GZfjhDcg5wTXXqbncm4lGhQ/exec')db.cfg.url=URL0;for(const l in LANG){const d=await kv('dict_'+l);if(d)dict[l]=new Set(d)}paused=await kv('paused')||{};home();const pm=Object.keys(paused).find(k=>k.startsWith($('#user').value+'|')&&has(k));if(pm){$('#mode').value=pm.split('|')[1];home()}await connect();setInterval(()=>server||connect(),30000)})();
-</script><style>body.chz-on #mygames{display:none!important}#chback{position:fixed;left:10px;bottom:10px;z-index:17}#chz{display:none;position:fixed;inset:0;z-index:18;overflow:auto;padding:10px;background:#0d464a}#chz>.card{max-width:480px;margin:auto}#chz input[data-a],#chz input[data-f]{display:block;width:100%}#chz .row select{font-size:13px;padding:4px}</style><script>
+</script><style>body.chz-on #mygames{display:none!important}#chback{font-size:22px;line-height:1;padding:4px 10px;border-radius:20px;animation:chg 1s ease-in-out infinite alternate}@keyframes chg{from{box-shadow:0 0 2px rgba(255,194,71,0.4);transform:scale(1)}to{box-shadow:0 0 8px 1px rgba(255,138,0,0.6);transform:scale(1.05)}}#chz{display:none;position:fixed;inset:0;z-index:18;overflow:auto;padding:10px;background:#0d464a}#chz>.card{max-width:480px;margin:auto}#chz input[data-a],#chz input[data-f]{display:block;width:100%}#chz .row select{font-size:13px;padding:4px}</style><script>
 (()=>{
 const NONE='∅',none=c=>`🚫 No hay “${esc(c)}” para esta letra`;
 const DEF=['Nombre','Apellido','Ciudad','País','Animal','Cosa','Color'],VOTE={v:'✅ Válida',d:'🤔 Dudosa',e:'❌ Errada'};
@@ -928,7 +928,7 @@ setInterval(async()=>{
  }catch(e){R=null}
 },4000);
 function back(id){let b=$('#chback');
- if(!b){if(!id)return;document.body.insertAdjacentHTML('beforeend','<button id="chback">↩ Volver a Chantón</button>');b=$('#chback')}
+ if(!b){if(!id)return;$('#inb').insertAdjacentHTML('afterend','<button id="chback" title="Volver al Chantón" aria-label="Volver al Chantón">✋</button>');b=$('#chback')}
  b.style.display=id?'':'none';b.onclick=async()=>{b.style.display='none';R={id};solo=false;sig='';try{enter(await call('join'))}catch(e){R=null}};
 }
 function open_ok(){const u=cur();return u&&(!u.pass||H($('#pw').value)===u.pass)}
