@@ -217,7 +217,7 @@ function home(){
  $('#adm').hidden=cur()?.role!=='admin';$('#pw').hidden=!cur()?.pass;who();
  const pm=myMatches(u.value),np=pm.length,nd=pm.filter(m=>myTurn(m,u.value)).length,mb=$('#multi');
  mb.textContent='🌐 Multijugador'+(np?` ⏳${np}${nd?` 🔔${nd}`:''}`:'');$('#pinfo').hidden=!np;
- $('#pinfo').onclick=()=>ask('<h2>Pendientes</h2>'+pm.map(m=>`<p>Con ${esc(rivalsOf(m,u.value))}: ${myTurn(m,u.value)?'🔔':'⏳'} (${m.names.map((n,k)=>esc(n)+' '+m.scores[k]).join(', ')})</p>`).join(''));
+ $('#pinfo').onclick=()=>ask('<h2>Pendientes</h2>'+pm.map(m=>`<p><small>${esc(bn(m))}</small><br>Con ${esc(rivalsOf(m,u.value))}: ${myTurn(m,u.value)?'🔔':'⏳'} (${m.names.map((n,k)=>esc(n)+' '+m.scores[k]).join(', ')})</p>`).join(''));
  $('#mygames').hidden=!(u.value&&open_()&&mine(u.value).length);$('#mygames').onclick=()=>{me=u.value;myGames()};
  if(server&&u.value&&!asked.has(u.value)){asked.add(u.value);hist('&user='+encodeURIComponent(u.value)).then(()=>{if(!G&&!multi)home()})}
  paintInbox();announce(u.value,pm);
@@ -261,7 +261,8 @@ async function openMatch(id){
 let offOpen=false,offSel=new Set;
 let turnList=null,turnBusy=false;const turnSeen=new Set;
 const rivalsOf=(m,n)=>m.names.filter(x=>x!==n).join(', ');
-const turnText=(m,n)=>`Con ${rivalsOf(m,n)}: ${m.over?'terminada':myTurn(m,n)?'🔔 tu turno':'turno de '+m.names[m.turn]} (${m.names.map((x,k)=>x+' '+m.scores[k]).join(', ')})`;
+const bn=m=>(BOARDS[m.board_type]?.[0]||'Clásico')+(m.board_type==='f3d'?'':` ${m.size||15}×${m.size||15}`);
+const turnText=(m,n)=>`Con ${rivalsOf(m,n)} [${bn(m)}]: ${m.over?'terminada':myTurn(m,n)?'🔔 tu turno':'turno de '+m.names[m.turn]} (${m.names.map((x,k)=>x+' '+m.scores[k]).join(', ')})`;
 const bellEl=document.createElement('button');
 bellEl.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:5;display:none';
 document.body.appendChild(bellEl);bellEl.onclick=()=>toast(esc(bellEl.title));
@@ -291,7 +292,7 @@ const gameRow=g=>`<div class="row"><span class="g">${new Date(g.date).toLocaleDa
 const newest=l=>l.sort((a,b)=>b.date.localeCompare(a.date));
 function offHTML(){
  const done=newest(db.games.filter(g=>g.user===me&&g.end!=='abandono'&&(g.mode==='off'||!g.mode&&g.rivals?.length&&g.rivals[0]!=='CPU')));
- const pending=groups(myMatches(me),m=>rivalsOf(m,me),m=>`<div class="row"><span class="g">${m.over?'🏁 Ver resultado':myTurn(m,me)?'🟢 Tu turno':'⏳ Esperando'}<br><small>${m.names.map((n,k)=>esc(n)+': '+m.scores[k]).join(' | ')}</small></span><button data-m="${m.id}">Abrir</button></div>`,'p:',l=>{const t=l.filter(m=>myTurn(m,me)).length,f=l.filter(m=>m.over).length;return(t?`🟢${t} `:'')+(f?`🏁${f} `:'')+(l.length-t-f?`⏳${l.length-t-f}`:'')});
+ const pending=groups(myMatches(me),m=>rivalsOf(m,me),m=>`<div class="row"><span class="g">${m.over?'🏁 Ver resultado':myTurn(m,me)?'🟢 Tu turno':'⏳ Esperando'}<br><small>${esc(bn(m))} · ${m.names.map((n,k)=>esc(n)+': '+m.scores[k]).join(' | ')}</small></span><button data-m="${m.id}">Abrir</button></div>`,'p:',l=>{const t=l.filter(m=>myTurn(m,me)).length,f=l.filter(m=>m.over).length;return(t?`🟢${t} `:'')+(f?`🏁${f} `:'')+(l.length-t-f?`⏳${l.length-t-f}`:'')});
  return '<div class="offp" style="width:100%;text-align:left">'+(pending||'<p>No tienes partidas pendientes.</p>')+
   fold('new','➕ Nueva partida',(offSel.size?'<p>'+[...offSel].map(esc).join(', ')+'</p>':'')+'<div class="row"><button class="s" id="pick">Seleccionar usuarios</button><button id="mk">Crear partida</button></div>')+
   fold('done',`🏁 Partidas terminadas (${done.length})`,groups(done,g=>g.rivals.join(', '),gameRow,'d:',l=>`(${l.length})`)||'<p>Aún no hay.</p>')+'</div>';
@@ -402,7 +403,8 @@ function manual(){
  const val={};c.langs.forEach(l=>DIST[l].split(' ').forEach(x=>{const[,L,,v]=x.match(/(\D)(\d+):(\d+)/);val[L]=Math.min(val[L]??99,+v)}));
  const by={};for(const L in val)(by[val[L]]=by[val[L]]||[]).push(L);
  const S=(t,h,o)=>`<details ${o?'open':''}><summary>${t}</summary>${h}</details>`;
- ask('<h2>Cómo jugar</h2>'+
+ ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.40</small></h2>'+
+ S('Chantón / Párame la mano',`<p>Elige ese tablero en Opciones y marca las categorías. Sale una letra y todos escriben a la vez una palabra por categoría. Quien las completa todas pulsa <b>¡Chantón!</b> y los demás se detienen.</p><p>Si crees que no existe palabra para una categoría con esa letra, pulsa <b>✖</b> (↺ para deshacer). El grupo también lo califica: ✅ si está de acuerdo, ❌ si conoce una.</p><p>Hay 45 s para corregir errores de teclado. Todos ven lo escrito y la corrección, y el grupo decide si es justa.</p><p><b>Sean tolerantes:</b> “Annnabeeel” o “Ana el” por “Anabel” pueden valer si la intención es clara.</p><p>Cada respuesta ajena se califica: ✅ válida suma 1, 🤔 dudosa 0, ❌ errada resta 1. Decide la mayoría; si hay empate, queda dudosa. Gana quien tenga más puntos, haya parado o no.</p><p>En línea se juega por invitación. Si recargas o cierras sin querer, tienes 1 minuto para volver. No guarda historial ni tiene chat.</p>`)+
  S('1. Objetivo',`<p>Forma palabras cruzadas con tus 7 fichas y suma más puntos que los demás.</p><p>${casa()}</p>`,1)+
  S('2. Antes de empezar',`<p>Elige tu usuario (o créalo con <b>+</b>). En <b>Opciones de juego</b> escoge:</p><p>• Tamaño: mini 11×11 (60 fichas), clásico 15×15 o grande 17×17.<br>• Tablero: Clásico, Diamante, Cruz, Anillos o Minimal (pocas casillas especiales, en lugares al azar).<br>• De 1 a 3 idiomas y tiempo por turno (20 a 50 s).</p><p><b>Modos:</b> solo, multijugador offline por turnos (sin reloj, cada quien juega cuando se conecta), contra la CPU (fácil o normal) o multijugador de 2 a 4. Los juegos por turnos están en <b>🌐 Multijugador</b>, sección <b>Juegos offline</b>. En la sala de espera invitas a quien esté en línea y quien la creó pulsa <b>Comenzar partida</b>; mandan sus opciones.</p>`)+
  S('3. Mover las fichas',`<p>Arrastra una ficha del atril al tablero, o tócala y luego toca la casilla. Toca una ficha recién puesta para devolverla.</p><p><b>Recoger</b> las devuelve todas, <b>Mezclar</b> revuelve el atril y puedes reordenarlo arrastrando, incluso fuera de tu turno.</p>`)+
@@ -824,4 +826,112 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{drag?.ghost?.remove();drag=null;if(G){hint();render()}});
 setInterval(()=>{if(!G||!G.timer||G.over||G.endReq||G.sur||!$('#clock'))return;if(multi&&G.turn!==idx())return;const s=Math.ceil((end-Date.now())/1000);$('#clock').textContent='⏱ '+Math.max(0,s)+' s';if(s<=0&&can())pass('tiempo agotado')},500);
 (async()=>{idb=await openDB();db=await kv('db')||db;try{me=localStorage.lm_last||me}catch(e){}if(db.cfg.url==='https://script.google.com/macros/s/AKfycbz0MvuzpZ0TZJqgtNQTzuRPhMIK-B146Jg726Zw9aXrUN8GZfjhDcg5wTXXqbncm4lGhQ/exec')db.cfg.url=URL0;for(const l in LANG){const d=await kv('dict_'+l);if(d)dict[l]=new Set(d)}paused=await kv('paused')||{};home();const pm=Object.keys(paused).find(k=>k.startsWith($('#user').value+'|')&&has(k));if(pm){$('#mode').value=pm.split('|')[1];home()}await connect();setInterval(()=>server||connect(),30000)})();
+</script><style>body.chz-on #mygames{display:none!important}#chback{position:fixed;left:10px;bottom:10px;z-index:17}#chz{display:none;position:fixed;inset:0;z-index:18;overflow:auto;padding:10px;background:#0d464a}#chz>.card{max-width:480px;margin:auto}#chz input[data-a],#chz input[data-f]{display:block;width:100%}#chz .row select{font-size:13px;padding:4px}</style><script>
+(()=>{
+const NONE='∅',none=c=>`🚫 No hay “${esc(c)}” para esta letra`;
+const DEF=['Nombre','Apellido','Ciudad','País','Animal','Cosa','Color'],VOTE={v:'✅ Válida',d:'🤔 Dudosa',e:'❌ Errada'};
+const cats=()=>db.cfg.chcats||DEF,picked=()=>{const l=(conf().cats||[]).filter(c=>cats().includes(c));return l.length?l:cats()};
+const on=()=>conf().board==='chanton',box=()=>$('#chz');
+BOARDS.chanton=['Chantón / Párame la mano'];
+const _l=layout;layout=(t,n)=>_l(BOARDS[t]?.[1]||t==='minimal'||t==='f3d'?t:'clasico',n);
+const _rf=readFields;readFields=()=>({..._rf(),cats:[...document.querySelectorAll('.chk:checked')].map(x=>x.value)});
+let R=null,solo=false,my='',A=[],F=[],V={},sig='',timer=0,left=0,busy=false,asked='';
+function ui(){
+ document.body.classList.toggle('chz-on',on());if(on())$('#multi').textContent='🌐 Multijugador';
+ const h=home0=$('#mode');h.style.display=on()?'none':'';if(on())h.value='';
+ const fb=$('#box #fb');
+ if(fb){const fz=$('#box #fz'),is=fb.value==='chanton';if(fz)fz.closest('label').style.display=is||fb.value==='f3d'?'none':'';
+  let d=$('#chcats');if(!d){fb.closest('.two').insertAdjacentHTML('afterend','<div id="chcats"></div>');d=$('#chcats');d.innerHTML='Categorías:<br>'+cats().map(c=>`<label class="ck"><input type="checkbox" class="chk" value="${esc(c)}" ${picked().includes(c)?'checked':''}> ${esc(c)}</label>`).join('')}
+  d.style.display=is?'':'none'}
+ if($('#box #furl')&&!$('#chadm')){$('#furl').closest('label').insertAdjacentHTML('beforebegin','<div id="chadm"></div>');admin_()}
+}
+let home0;
+function admin_(){
+ const l=cats(),set=n=>{db.cfg.chcats=n;db.ct=Date.now();save(true);admin_()};
+ $('#chadm').innerHTML='<h2>Categorías Chantón</h2>'+l.map((c,i)=>`<div class="row"><input class="g" data-ci="${i}" value="${esc(c)}"><button class="s" data-cx="${i}">✕</button></div>`).join('')+'<div class="row"><input id="chn" class="g" maxlength="20" placeholder="Nueva categoría"><button id="cha">Crear</button></div>';
+ $('#cha').onclick=()=>{const v=$('#chn').value.trim();if(v&&!l.includes(v))set([...l,v])};
+ $('#chadm').querySelectorAll('[data-ci]').forEach(e=>e.onchange=()=>{const v=e.value.trim();if(v){const n=[...l];n[e.dataset.ci]=v;set(n)}});
+ $('#chadm').querySelectorAll('[data-cx]').forEach(e=>e.onclick=()=>{if(l.length>1)set(l.filter((_,i)=>i!=e.dataset.cx))});
+}
+new MutationObserver(ui).observe($('#box'),{childList:true,subtree:true});
+document.addEventListener('change',e=>{if(e.target.id==='fb')ui()});
+setInterval(()=>{const m=$('#mode'),want=on()?'none':'';if(m.style.display!==want)ui()},800);
+const call=async(op,o={})=>{const r=await post({action:'chanton',op,name:my,id:R?.id,...o});if(!r.ch)throw toast('Actualiza el Apps Script para jugar Chantón');return r};
+function show(){if(!box()){document.body.insertAdjacentHTML('beforeend','<div id="chz"><div class="card"></div></div>');box().onclick=click;box().oninput=input}box().style.display='block'}
+function close_(){clearInterval(timer);R=null;sig='';if(box())box().style.display='none'}
+async function open_(multi){
+ my=$('#user').value;if(!my)return toast('Primero crea un usuario');if(!auth())return;
+ solo=!multi;A=[];F=[];V={};sig='';
+ if(solo){R={cats:picked(),p:[my],ph:'play',letter:'ABCDEFGHIJLMNOPRSTUV'[Math.random()*20|0],ans:{},fix:{},tot:{},done:{},inv:{}};show();return draw()}
+ if(!(server&&db.cfg.multi))return toast('Chantón multijugador es solo en línea: activa el servidor en Administración');
+ try{const r=await call('create',{cats:picked()});enter(r)}catch(e){}
+}
+function enter(x){show();clearInterval(timer);timer=setInterval(tick,1200);take(x)}
+function take(x){if(x.gone){if(!R)return;close_();return toast('La sala de Chantón se cerró')}
+ const was=R?.ph;R=x.r;left=x.left;if(!R.p.includes(my)){close_();return toast('Saliste de la sala de Chantón')}
+ if(R.ph==='play'&&was!=='play'){A=R.ans[my]||[];F=[];V={};sig=''}
+ if(R.ph==='fix'&&was==='play')call('draft',{a:A}).catch(()=>{});
+ draw()}
+async function tick(){if(busy||!R||solo)return;busy=true;try{const id=R.id,x=await call(R.ph==='play'?'draft':'get',{a:A});if(R?.id===id)take(x)}catch(e){}busy=false}
+const send=async(op,o)=>{try{const id=R?.id,x=await call(op,o);if(R?.id===id)take(x)}catch(e){toast('Sin respuesta, reintenta')}};
+function draw(){
+ const k=JSON.stringify([R.ph,R.p,R.inv,R.done,R.host,R.ph==='lobby'&&Object.keys(seen),R.fix]);
+ if($('#chl'))$('#chl').textContent=left;if(k===sig)return;
+ const act=document.activeElement?.dataset,f=act&&(act.a??act.f);sig=k;
+ const host=R.host===my,C=R.cats,btn=(a,t,x='')=>`<button data-do="${a}" ${x}>${t}</button>`;
+ let h=`<h2>Chantón ${R.letter&&R.ph!=='lobby'?`· Letra <b class="lt">${R.letter}</b>`:''}</h2>`;
+ if(R.ph==='lobby'){
+  const others=Object.keys(seen).filter(n=>n!==my&&!(n in R.inv));
+  h+=`<p>👑 ${esc(R.host)}</p>`+Object.entries(R.inv).map(([n,s])=>`<div class="row"><span class="g">${s==='ok'?'✅':s==='no'?'🚫':'⏳'} ${esc(n)}</span>${host?btn('kick','Quitar',`class="s" data-n="${esc(n)}"`):''}</div>`).join('');
+  if(host){const ready=R.p.length>1&&!Object.values(R.inv).includes('wait');h+='<div class="row">'+(others.map(n=>btn('invite','Invitar a '+esc(n),`class="s" data-n="${esc(n)}"`)).join('')||'<span>No hay más jugadores en línea.</span>')+'</div>'+btn('start','Comenzar',ready?'':'disabled')}
+  else h+='<p>Esperando que comience…</p>';
+ }else if(R.ph==='play'){
+  h+=C.map((c,i)=>{const no=A[i]===NONE;return`<div class="row" style="align-items:flex-end"><label class="g" style="margin:0">${esc(c)}<input data-a="${i}" maxlength="40" autocomplete="off" value="${no?'':esc(A[i]||'')}" ${no?`disabled placeholder="No hay para esta letra"`:''}></label>`+btn('none',no?'↺':'✖',`class="s" data-i="${i}" aria-label="No hay ${esc(c)} para esta letra" title="No hay ${esc(c)} para esta letra"`)+'</div>'}).join('')+btn('stop','✋ ¡Chantón!');
+ }else if(R.ph==='fix'){
+  h+=`<p><b>${esc(R.stopper)}</b> paró el juego. Corrige errores de teclado: <b id="chl">${left}</b> s</p>`+C.map((c,i)=>{const o=R.ans[my]?.[i]||'';return`<label>${esc(c)}: ${o===NONE?none(c):`<s>${esc(o||'—')}</s><input data-f="${i}" maxlength="40" value="${esc(F[i]??o)}" ${o&&!R.done[my]?'':'disabled'}>`}</label>`}).join('')+btn('fix',R.done[my]?'Enviado, esperando…':'Enviar correcciones',R.done[my]?'disabled':'');
+ }else{
+  const end=R.ph==='end';
+  h+=C.map((c,i)=>`<div class="hi"><b>${esc(c)}</b>`+R.p.concat(Object.keys(R.ans).filter(n=>!R.p.includes(n))).map(p=>{const o=R.ans[p]?.[i]||'',x=R.fix[p]?.[i],key=p+'|'+i,shown=o===NONE?none(c):o?esc(o)+(x&&x!==o?` → <b>${esc(x)}</b>`:''):'—';
+    const vote=!end&&o&&(solo||p!==my)&&!R.done[my]?`<select data-v="${esc(key)}">${Object.entries(VOTE).map(([a,t])=>`<option value="${a}" ${(V[key]||'v')===a?'selected':''}>${t}</option>`).join('')}</select>`:end&&o?VOTE[R.res[p][i]]:'';
+    return`<div class="row"><span class="g">${esc(p)}: ${shown}</span>${vote}</div>`}).join('')+'</div>').join('');
+  if(!end)h+=R.done[my]?`<p>Voto enviado. Faltan ${R.p.filter(n=>!R.done[n]).length}.</p>`+(host?btn('close','Cerrar votación','class="s"'):''):btn('vote',solo?'Calcular puntos':'Enviar validación');
+  else{const top=Math.max(...Object.values(R.pts));h+=`<h2>🏆 ${solo?'Tu resultado':Object.keys(R.pts).filter(p=>R.pts[p]===top).map(esc).join(' y ')}</h2>`+Object.keys(R.pts).map(p=>`<p>${esc(p)}: <b>${R.pts[p]}</b> (total ${R.tot[p]})</p>`).join('')+(host||solo?btn(solo?'again':'start','Otra ronda'):'')}
+ }
+ box().firstChild.innerHTML=h+`<div class="row">${!solo&&R.owner===my?btn('shut','Cerrar sala','class="s"'):btn('leave','Salir','class="s"')}</div>`;
+ if(f!=null)box().querySelector(`[data-a="${f}"],[data-f="${f}"]`)?.focus();
+}
+function input(e){const d=e.target.dataset;if(d.a!=null)A[d.a]=e.target.value;if(d.f!=null)F[d.f]=e.target.value;if(d.v)V[d.v]=e.target.value}
+function votes(){const o={};box().querySelectorAll('[data-v]').forEach(s=>o[s.dataset.v]=s.value);return o}
+function click(e){
+ const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do;
+ if(a==='none'){const i=b.dataset.i;A[i]=A[i]===NONE?'':NONE;sig='';return draw()}
+ if(a==='leave'){if(!solo)call('leave').catch(()=>{});return close_()}
+ if(a==='stop'&&R.cats.some((c,i)=>!A[i]?.trim()))return toast('Completa todas las categorías para decir Chantón');
+ if(!solo)return send(a,{to:b.dataset.n,a:A,f:R.cats.map((c,i)=>(F[i]??A[i]??'').trim()),votes:votes()});
+ if(a==='again')return open_(false);
+ if(a==='stop'){R.ans[my]=A;R.ph='vote'}
+ if(a==='vote'){const v=votes(),res=R.cats.map((c,i)=>A[i]?v[my+'|'+i]:'');R.res={[my]:res};R.pts={[my]:res.reduce((s,x)=>s+(x==='v'?1:x==='e'?-1:0),0)};R.tot=R.pts;R.ph='end'}
+ draw();
+}
+const _h=home;home=(...a)=>{_h(...a);ui()};
+const _s=start;start=m=>on()?open_(m):_s(m);
+const _m=$('#multi').onclick;$('#multi').onclick=e=>on()?open_(true):_m.call($('#multi'),e);
+// invitaciones y regreso tras recargar (1 minuto)
+setInterval(async()=>{
+ if(R||!(server&&db.cfg.multi)||multi||mres||!open_ok())return back(null);my=$('#user').value;
+ try{const r=await post({action:'chanton',op:'mine',name:my});if(!r.ch||R)return;
+  back(r.back);
+  if(r.room){R={id:r.room};return enter(await call('get'))}
+  if(r.inv&&r.inv.id!==asked){asked=r.inv.id;navigator.vibrate?.(200);
+   const yes=await ask(`<h2>Chantón</h2><p>${esc(r.inv.from)} te invita a jugar.</p>`,[['Unirme',1],['Rechazar',0]]);
+   R={id:r.inv.id};if(yes){solo=false;A=[];F=[];V={};sig='';enter(await call('join'))}else{await call('decline');R=null}}
+ }catch(e){R=null}
+},4000);
+function back(id){let b=$('#chback');
+ if(!b){if(!id)return;document.body.insertAdjacentHTML('beforeend','<button id="chback">↩ Volver a Chantón</button>');b=$('#chback')}
+ b.style.display=id?'':'none';b.onclick=async()=>{b.style.display='none';R={id};solo=false;sig='';try{enter(await call('join'))}catch(e){R=null}};
+}
+function open_ok(){const u=cur();return u&&(!u.pass||H($('#pw').value)===u.pass)}
+ui();
+})();
 </script></body></html>
