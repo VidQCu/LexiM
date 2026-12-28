@@ -213,7 +213,7 @@ function home(){
  if(busyUsers.includes(u.value))u.value=shown().find(x=>!busyUsers.includes(x.name))?.name||'';
  $('#off').innerHTML=offOpen&&!multi&&!(server&&db.cfg.multi)?'<div class="box">'+offHTML()+'</div>':'';
  const bk=u.value+'|'+$('#mode').value,bg=has(bk)?paused[bk].G:null,bc=bg?{board:bg.board_type,size:bg.size}:conf();
- $('#bt').textContent=(bg?'A continuar':'Tablero elegido')+': '+(BOARDS[bc.board]?.[0]||bc.board)+(bc.board==='f3d'?'':` · ${bc.size||15}×${bc.size||15}`);
+ $('#bt').textContent=conf().board==='chanton'?'Juego elegido: Chantón':(bg?'A continuar':'Tablero elegido')+': '+(BOARDS[bc.board]?.[0]||bc.board)+(bc.board==='f3d'?'':` · ${bc.size||15}×${bc.size||15}`);
  $('#adm').hidden=cur()?.role!=='admin';$('#pw').hidden=!cur()?.pass;who();
  const pm=myMatches(u.value),np=pm.length,nd=pm.filter(m=>myTurn(m,u.value)).length,mb=$('#multi');
  mb.textContent='🌐 Multijugador'+(np?` ⏳${np}${nd?` 🔔${nd}`:''}`:'');$('#pinfo').hidden=!np;
@@ -351,7 +351,7 @@ async function dm(pre){
   $('#dmu').innerHTML=shown().map(u=>u.name).filter(n=>n!==me&&(find?n.toLowerCase().includes(find):mineC.has(n))).sort((a,b)=>un.includes(b)-un.includes(a)).map(n=>`<div class="ct ${n===to?'on':''}" data-to="${esc(n)}">${dot(n)} ${esc(n)}${un.includes(n)?' 🔴':''}</div>`).join('')||'<div class="ct">Busca un jugador</div>'};
  const sync=async()=>{if(!to||busy||!alive())return;busy=true;const n=to,out=msg;
   try{const r=await post({action:'match',leave:true,name:me,id:'dm',names:[me,n],cv,msg:out||undefined});
-   if(n===to){if(out&&msg===out)msg=null;if(r.chat){cv=r.chat.v;markRead(n,Math.max(0,...r.chat.m.filter(x=>x.from===n).map(x=>x.t)));
+   if(n===to){if(out&&msg===out)msg=null;if(r.chat){cv=r.chat.v;markRead(n,Math.max(msgT(inbox.m[n]),0,...r.chat.m.filter(x=>x.from===n).map(x=>x.t)));
     box.innerHTML=r.chat.m.map(x=>`<div class="bb ${x.from===me?'me':''}">${esc(x.m)}<small>${new Date(x.t).toLocaleString([], {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<p>Sin mensajes.</p>';box.scrollTop=box.scrollHeight;list()}}}catch(e){}
   busy=false;if(to!==n)sync()};
  list();chatWith='';$('#dt').focus();
@@ -609,7 +609,7 @@ const shut=()=>$('#chat').style.display='none';
 $('#cs').onclick=send;$('#cm').onkeydown=e=>{if(e.key==='Enter')send()};$('#cx').onclick=shut;$('#down').onclick=toEnd;$('#msgs').onscroll=arrow;
 $('#clr').onclick=e=>{const b=e.target;if(b.textContent==='🧹'){b.textContent='¿Seguro?';return setTimeout(()=>b.textContent='🧹',3000)}b.textContent='🧹';wipe=true;chat=[];drawChat(true);multi?sync():watch()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#chat,#cbtn'))shut()});
-document.addEventListener('click',e=>{if(e.target.closest('#cbtn')){unread=0;$('#chat').style.display='block';drawChat(true);render();$('#cm').focus();for(const f of newFrom(me))if(inbox.m[f].g===G?.id)markRead(f,msgT(inbox.m[f]))}});
+document.addEventListener('click',e=>{if(e.target.closest('#cbtn')){unread=0;$('#chat').style.display='block';drawChat(true);render();$('#cm').focus();for(const f of newFrom(me))if(inbox.m[f].g===G?.id||!inbox.m[f].g&&G?.names.includes(f))markRead(f,msgT(inbox.m[f]))}});
 const vv=window.visualViewport;
 if(vv){const fit=()=>$('#chat').style.bottom=Math.max(0,innerHeight-vv.height-vv.offsetTop)+8+'px';vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 $('#info').onclick=e=>{const b=e.target.closest('[data-inv],#go,#async');if(!b||G)return;
@@ -826,7 +826,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{drag?.ghost?.remove();drag=null;if(G){hint();render()}});
 setInterval(()=>{if(!G||!G.timer||G.over||G.endReq||G.sur||!$('#clock'))return;if(multi&&G.turn!==idx())return;const s=Math.ceil((end-Date.now())/1000);$('#clock').textContent='⏱ '+Math.max(0,s)+' s';if(s<=0&&can())pass('tiempo agotado')},500);
 (async()=>{idb=await openDB();db=await kv('db')||db;try{me=localStorage.lm_last||me}catch(e){}if(db.cfg.url==='https://script.google.com/macros/s/AKfycbz0MvuzpZ0TZJqgtNQTzuRPhMIK-B146Jg726Zw9aXrUN8GZfjhDcg5wTXXqbncm4lGhQ/exec')db.cfg.url=URL0;for(const l in LANG){const d=await kv('dict_'+l);if(d)dict[l]=new Set(d)}paused=await kv('paused')||{};home();const pm=Object.keys(paused).find(k=>k.startsWith($('#user').value+'|')&&has(k));if(pm){$('#mode').value=pm.split('|')[1];home()}await connect();setInterval(()=>server||connect(),30000)})();
-</script><style>body.chz-on #mygames{display:none!important}#chback{font-size:22px;line-height:1;padding:4px 10px;border-radius:20px;animation:chg 1s ease-in-out infinite alternate}@keyframes chg{from{box-shadow:0 0 2px rgba(255,194,71,0.4);transform:scale(1)}to{box-shadow:0 0 8px 1px rgba(255,138,0,0.6);transform:scale(1.05)}}#chz{display:none;position:fixed;inset:0;z-index:18;overflow:auto;padding:10px;background:#0d464a}#chz>.card{max-width:480px;margin:auto}#chz input[data-a],#chz input[data-f]{display:block;width:100%}#chz .row select{font-size:13px;padding:4px}</style><script>
+</script><style>body.chz-on #mygames{display:none!important}body.chz-on #solo{flex:1;font-size:0}body.chz-on #solo::after{content:'Comenzar juego solitario';font-size:15px}#chback{font-size:22px;line-height:1;padding:4px 10px;border-radius:20px;animation:chg 1s ease-in-out infinite alternate}@keyframes chg{from{box-shadow:0 0 2px rgba(255,194,71,0.4);transform:scale(1)}to{box-shadow:0 0 8px 1px rgba(255,138,0,0.6);transform:scale(1.05)}}#chz{display:none;position:fixed;inset:0;z-index:18;overflow:auto;padding:10px;background:#0d464a}#chz>.card{max-width:480px;margin:auto}#chz input[data-a],#chz input[data-f]{display:block;width:100%}#chz .row select{font-size:13px;padding:4px}</style><script>
 (()=>{
 const NONE='∅',none=c=>`🚫 No hay “${esc(c)}” para esta letra`;
 const DEF=['Nombre','Apellido','Ciudad','País','Animal','Cosa','Color'],VOTE={v:'✅ Válida',d:'🤔 Dudosa',e:'❌ Errada'};
@@ -897,7 +897,7 @@ function draw(){
   if(!end)h+=R.done[my]?`<p>Voto enviado. Faltan ${R.p.filter(n=>!R.done[n]).length}.</p>`+(host?btn('close','Cerrar votación','class="s"'):''):btn('vote',solo?'Calcular puntos':'Enviar validación');
   else{const top=Math.max(...Object.values(R.pts));h+=`<h2>🏆 ${solo?'Tu resultado':Object.keys(R.pts).filter(p=>R.pts[p]===top).map(esc).join(' y ')}</h2>`+Object.keys(R.pts).map(p=>`<p>${esc(p)}: <b>${R.pts[p]}</b> (total ${R.tot[p]})</p>`).join('')+(host||solo?btn(solo?'again':'start','Otra ronda'):'')}
  }
- box().firstChild.innerHTML=h+`<div class="row">${!solo&&R.owner===my?btn('shut','Cerrar sala','class="s"'):btn('leave','Salir','class="s"')}</div>`;
+ box().firstChild.innerHTML=h+`<div class="row">${btn('leave','Salir','class="s"')}${!solo&&R.owner===my?btn('shut','Cerrar sala','class="s"'):''}</div>`;
  if(f!=null)box().querySelector(`[data-a="${f}"],[data-f="${f}"]`)?.focus();
 }
 function input(e){const d=e.target.dataset;if(d.a!=null)A[d.a]=e.target.value;if(d.f!=null)F[d.f]=e.target.value;if(d.v)V[d.v]=e.target.value}
@@ -905,6 +905,7 @@ function votes(){const o={};box().querySelectorAll('[data-v]').forEach(s=>o[s.da
 function click(e){
  const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do;
  if(a==='none'){const i=b.dataset.i;A[i]=A[i]===NONE?'':NONE;sig='';return draw()}
+ if(a==='shut')return void ask('<h2>¿Cerrar la sala?</h2><p>Todos los jugadores saldrán.</p>',[['Sí, cerrar',1],['Cancelar',0]]).then(y=>y&&send('shut'));
  if(a==='leave'){if(!solo)call('leave').catch(()=>{});return close_()}
  if(a==='stop'&&R.cats.some((c,i)=>!A[i]?.trim()))return toast('Completa todas las categorías para decir Chantón');
  if(!solo)return send(a,{to:b.dataset.n,a:A,f:R.cats.map((c,i)=>(F[i]??A[i]??'').trim()),votes:votes()});
@@ -920,8 +921,7 @@ const _m=$('#multi').onclick;$('#multi').onclick=e=>on()?open_(true):_m.call($('
 setInterval(async()=>{
  if(R||!(server&&db.cfg.multi)||multi||mres||!open_ok())return back(null);my=$('#user').value;
  try{const r=await post({action:'chanton',op:'mine',name:my});if(!r.ch||R)return;
-  back(r.back);
-  if(r.room){R={id:r.room};return enter(await call('get'))}
+  back(r.back||r.room);
   if(r.inv&&r.inv.id!==asked){asked=r.inv.id;navigator.vibrate?.(200);
    const yes=await ask(`<h2>Chantón</h2><p>${esc(r.inv.from)} te invita a jugar.</p>`,[['Unirme',1],['Rechazar',0]]);
    R={id:r.inv.id};if(yes){solo=false;A=[];F=[];V={};sig='';enter(await call('join'))}else{await call('decline');R=null}}
