@@ -934,4 +934,56 @@ function back(id){let b=$('#chback');
 function open_ok(){const u=cur();return u&&(!u.pass||H($('#pw').value)===u.pass)}
 ui();
 })();
-</script></body></html>
+</script>
+<style>
+#ac{position:relative;flex:1}#ac input{width:100%;padding-right:34px}
+#acl{position:absolute;left:0;right:0;top:105%;z-index:15;background:#fff;color:#173b3a;border:2px solid #b9d0cb;border-radius:12px;box-shadow:0 10px 24px #0004;max-height:220px;overflow:auto;display:none}
+#acl div{padding:10px 14px;cursor:pointer;font-weight:800;text-align:left}#acl div:hover{background:#e3efec}#acl div.no{opacity:.45;cursor:default}
+</style>
+<script>
+(()=>{
+const sel=document.querySelector('#user');
+sel.insertAdjacentHTML('beforebegin','<div id="ac"><input id="aci" placeholder="🔍 Escribe tu nombre" autocomplete="off" autocorrect="off" spellcheck="false"><div id="acl"></div></div>');
+sel.style.display='none';
+const inp=document.querySelector('#aci'),list=document.querySelector('#acl');
+const plain=t=>t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const users=()=>[...sel.options].filter(o=>o.value);
+const hide=()=>list.style.display='none';
+function pick(name){
+  sel.value=name;sel.dispatchEvent(new Event('change'));
+  inp.value=name;hide();inp.blur();
+  try{localStorage.lm_last=name}catch(e){}
+}
+function show(){
+  const all=arguments[0]===true,q=all?'':plain(inp.value);list.innerHTML='';
+  if(!all&&q.length<2)return hide();
+  const found=users().filter(o=>plain(o.value).includes(q));
+  found.forEach(o=>{
+    const d=document.createElement('div');d.textContent=o.textContent;
+    if(o.disabled)d.className='no';else d.onclick=()=>pick(o.value);
+    list.append(d);
+  });
+  if(!found.length){list.innerHTML='<div class="no">Sin coincidencias</div>'}
+  list.style.display='block';
+}
+inp.oninput=show;
+let tap=0;
+inp.onclick=()=>{const now=Date.now();if(now-tap<400)show(true);tap=now};
+inp.onfocus=()=>inp.select();
+inp.onkeydown=e=>{
+  if(e.key==='Escape')inp.blur();
+  if(e.key==='Enter'){const o=users().find(o=>!o.disabled&&plain(o.value).includes(plain(inp.value)));if(o&&inp.value.trim().length>1)pick(o.value)}
+};
+inp.onblur=()=>setTimeout(()=>{hide();inp.value=sel.value},200);
+let restored=false;
+setInterval(()=>{
+  if(!restored&&users().length){
+    restored=true;
+    let last='';try{last=localStorage.lm_last||''}catch(e){}
+    if(users().some(o=>o.value===last&&!o.disabled))pick(last);
+  }
+  if(document.activeElement!==inp&&inp.value!==sel.value)inp.value=sel.value;
+},500);
+})();
+</script>
+</body></html>
