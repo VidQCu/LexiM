@@ -1080,4 +1080,83 @@ function check(){
 new MutationObserver(check).observe(box,{childList:true,subtree:true,characterData:true});
 })();
 </script>
+<style>
+#chz>.card{position:relative;padding:18px}
+#chz h2{font-size:19px;margin:0 0 14px;padding-right:100px}
+#chz .row[data-f1]{position:relative;margin:0 0 10px}
+#chz .row[data-f1] label{font-size:0;margin:0}
+#chz input[data-a]{font:500 16px Nunito,sans-serif;border:1px solid #b9d0cb;border-radius:8px;padding:8px 38px 8px 10px}
+#chz input[data-a]::placeholder{color:#8fb3b0}
+#chz [data-do=none]{position:absolute;right:7px;top:50%;transform:translateY(-50%);padding:0 6px;font-size:13px;box-shadow:none}
+#chz .row:last-of-type{justify-content:center;gap:40px;margin-top:14px}
+#chz .hi{border:1px solid #dbe8e5;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+#chr{position:absolute;top:12px;right:14px;border:1px solid #4d88a3;border-radius:12px;padding:0 6px 2px;color:#4d88a3;text-align:center;font-size:12px}
+#chr button,.chn button{background:none;box-shadow:none;color:#4d88a3;padding:0 4px;font-size:15px}
+#chr b{font-size:17px;margin:0 4px}.chn{display:flex;justify-content:center;align-items:center;gap:10px}
+</style>
+<script>
+(()=>{
+let rounds=[],room='';
+const realFetch=window.fetch;
+window.fetch=async(url,opt)=>{
+  const res=await realFetch(url,opt);
+  if(String(opt?.body).includes('"chanton"'))res.clone().json().then(j=>{
+    if(j.r?.id&&j.r.id!==room){if(room)rounds=[];room=j.r.id}
+  }).catch(()=>{});
+  return res;
+};
+document.querySelector('#solo').addEventListener('click',()=>{rounds=[];room=''},true);
+function view(i){
+  const r=rounds[i];
+  ask(`<h2>Ronda ${i+1} · Letra ${r.letter}</h2><div class="chn"><button data-r="${i-1}" ${i?'':'disabled'}>◀</button><span>${i+1} de ${rounds.length}</span><button data-r="${i+1}" ${i<rounds.length-1?'':'disabled'}>▶</button></div>${r.html}`);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-r]');
+  if(b&&!b.disabled)view(+b.dataset.r);
+});
+function paint(){
+  const card=document.querySelector('#chz>.card');
+  if(!card)return;
+  card.querySelectorAll('input[data-a]').forEach(inp=>{
+    const row=inp.closest('.row');
+    if(row.hasAttribute('data-f1'))return;
+    row.setAttribute('data-f1','');
+    const cat=inp.parentElement.firstChild.textContent.trim();
+    inp.placeholder=inp.disabled?'No hay '+cat+' para esta letra':cat;
+    inp.setAttribute('aria-label',cat);
+  });
+  const stop=card.querySelector(':scope>[data-do=stop]'),foot=card.querySelector('[data-do=leave]')?.parentElement;
+  if(stop&&foot)foot.prepend(stop);
+  if(card.querySelector('[data-f]')&&document.querySelector('#box .chn'))close();
+  const letter=card.querySelector('h2 .lt')?.textContent;
+  if(!letter)return;
+  const ended=[...card.querySelectorAll(':scope>h2')].some(h=>h.textContent.includes('🏆'));
+  if(ended){
+    const html=[...card.querySelectorAll(':scope>.hi,:scope>h2:not(:first-child),:scope>p')].map(x=>x.outerHTML).join('');
+    const key=letter+[...card.querySelectorAll(':scope>p')].map(p=>p.textContent).join();
+    if(!rounds.some(r=>r.key===key))rounds.push({key,letter,html});
+  }
+  if(!card.querySelector('#chr')){
+    const n=rounds.length+(ended?0:1),past=ended?rounds.length-2:rounds.length-1;
+    card.insertAdjacentHTML('beforeend',`<div id="chr">Rondas<br><button data-r="${past}" ${past<0?'disabled':''} aria-label="Ver rondas pasadas">◀</button><b>${n}</b><button disabled>▶</button></div>`);
+  }
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+(()=>{
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.matches('#chz input'))return;
+  e.preventDefault();
+  const inputs=[...document.querySelectorAll('#chz input:not([disabled])')];
+  const next=inputs[inputs.indexOf(e.target)+1];
+  if(next)next.focus();else e.target.blur();
+});
+new MutationObserver(()=>{
+  document.querySelectorAll('#chz [data-do=none]').forEach(b=>b.tabIndex=-1);
+  document.querySelectorAll('#chz input').forEach(i=>i.enterKeyHint='next');
+}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
