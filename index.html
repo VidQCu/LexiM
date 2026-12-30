@@ -148,6 +148,210 @@ body:not(.out) :is(#urow,#newrow,#lg,#best),body.out #sess,body.guest :is(#multi
 </main>
 <div id="modal"><div class="card" id="box"></div></div><div id="toast"></div><div id="line"></div><div id="chat" class="card"><div class="row"><b class="g">Chat</b><button class="s" id="clr" title="Limpiar" aria-label="Limpiar">🧹</button><button class="s" id="cx" title="Cerrar" aria-label="Cerrar">✕</button></div><div class="row" id="tabs"></div><div id="wrap"><div id="msgs"></div><button class="s" id="down" aria-label="Ir al último mensaje">↓</button></div><div class="row"><input id="cm" class="g" maxlength="200" placeholder="Escribe un mensaje"><button id="cs">Enviar</button></div></div>
 <script>
+/* ===== CÓDIGO PARA GOOGLE APPS SCRIPT (copiar en Code.gs) =====
+Implementar > Gestionar implementaciones > Editar > Nueva versión
+Ejecutar como: Yo. Acceso: Cualquier usuario.
+CORS: el HTML solo usa GET simple y POST con text/plain (sin preflight).
+
+const FOLDER='LexiMixData';
+const DICTS={es:'spanish.txt',en:'english.txt',it:'italian.txt'};
+function folder(){const f=DriveApp.getFoldersByName(FOLDER);return f.hasNext()?f.next():DriveApp.createFolder(FOLDER)}
+function file(n){const f=folder().getFilesByName(n);return f.hasNext()?f.next():null}
+function read(n,d){const f=file(n);return f?JSON.parse(f.getBlob().getDataAsString()):d}
+function write(n,o){const f=file(n),s=JSON.stringify(o);f?f.setContent(s):folder().createFile(n,s,MimeType.PLAIN_TEXT)}
+function text(s){return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.TEXT)}
+function out(o){return text(JSON.stringify(o))}
+function doGet(e){try{return handleGet(e)}catch(err){return out({error:String(err)})}}
+function handleGet(e){
+  const p=e.parameter;
+  if(p.action=='dict'){const f=DICTS[p.lang]&&file(DICTS[p.lang]);return text(f?f.getBlob().getDataAsString():'')}
+  if(p.action=='count'){const c={},g={};read('leximix_hist.json',{games:[]}).games.concat(read('leximix.json',{}).games||[]).forEach(x=>g[x.id]=x);Object.values(g).forEach(x=>{if(!x.del)c[x.user]=(c[x.user]||0)+1});return out({counts:c})}
+  if(p.action=='hist'){const d=read('leximix.json',{}),g={};read('leximix_hist.json',{games:[]}).games.concat(d.games||[]).forEach(x=>{if(g[x.id]&&g[x.id].hid)x.hid=1;g[x.id]=x});let a=Object.values(g);if(p.user)a=a.filter(x=>x.user==p.user);
+    if(p.id)a=a.filter(x=>x.id==p.id);else if(p.user)a=a.map(x=>{x=Object.assign({},x);if(x.board){x.ok=1;delete x.board;delete x.log;delete x.prem}return x});
+    return out({reset:d.reset,clean:d.clean,games:a})}
+  if(p.action=='turns'){const m=read('leximix.json',{}).matches||{};return out({inbox:JSON.parse(PropertiesService.getScriptProperties().getProperty('mb_'+p.name)||'{}'),turns:Object.keys(m).map(k=>m[k]).filter(x=>!x.del&&x.names.indexOf(p.name)>=0&&(x.seen||[]).indexOf(p.name)<0).map(x=>({id:x.id,rev:x.rev,names:x.names,turn:x.turn,over:x.over,sur:x.sur,scores:x.scores}))})}
+  if(p.action=='db')return out(read('leximix.json',{}));
+  return out({app:'LexiMix'});
+}
+const CA=CacheService.getScriptCache();
+function cget(k){return JSON.parse(CA.get(k)||'null')}
+function cput(k,o,t){CA.put(k,JSON.stringify(o),t||21600)}
+function chanton(q){
+  const C=CacheService.getScriptCache(),get=k=>JSON.parse(C.get(k)||'null'),put=(k,v)=>C.put(k,JSON.stringify(v),7200),now=Date.now(),me=q.name;
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    const id=q.id||get('chu_'+me);let r=id&&get('ch_'+id);
+    if(q.op=='mine'){const i=get('chi_'+me);return{ch:1,room:r&&r.p.includes(me)?r.id:null,back:r&&(me==r.owner||r.inv[me]=='ok')&&!r.p.includes(me)?r.id:null,inv:i&&get('ch_'+i.id)?i:null}}
+    if(q.op=='create'){if(r&&!r.closed&&r.owner==me){if(!r.p.includes(me))r.p.push(me)}else r={id:''+now,host:me,cats:q.cats,p:[me],owner:me,inv:{},seen:{},tot:{},ph:'lobby'};put('chu_'+me,r.id)}
+    if(!r||r.closed)return{ch:1,gone:true};
+    if(q.op=='shut'&&me==r.owner){[me,...Object.keys(r.inv)].forEach(n=>{C.remove('chu_'+n);C.remove('chi_'+n)});put('ch_'+r.id,{id:r.id,closed:1,p:[],inv:{}});return{ch:1,gone:true}}
+    const host=me==r.host,drop=n=>{r.p=r.p.filter(x=>x!=n)};
+    if(q.op=='invite'&&host&&r.ph=='lobby'){r.inv[q.to]='wait';put('chi_'+q.to,{id:r.id,from:me})}
+	if(q.op=='join'&&me==r.owner){if(!r.p.includes(me))r.p.push(me);put('chu_'+me,r.id)}
+    if(q.op=='join'&&r.inv[me]&&(r.ph=='lobby'||r.inv[me]=='ok')){r.inv[me]='ok';if(!r.p.includes(me))r.p.push(me);put('chu_'+me,r.id);C.remove('chi_'+me)}
+    if(q.op=='decline'&&r.inv[me]){r.inv[me]='no';C.remove('chi_'+me)}
+    if(q.op=='kick'&&host){delete r.inv[q.to];C.remove('chi_'+q.to);C.remove('chu_'+q.to);drop(q.to)}
+    if(q.op=='start'&&host&&(r.ph=='lobby'||r.ph=='end')&&r.p.length>1&&!r.p.some(n=>r.inv[n]=='wait')&&!Object.values(r.inv).includes('wait')){
+      const L='ABCDEFGHIJLMNOPRSTUV';Object.assign(r,{ph:'play',letter:L[Math.random()*L.length|0],ans:{},fix:{},votes:{},done:{},res:{},pts:{}});
+    }
+    if(q.op=='draft'&&(r.ph=='play'||r.ph=='fix'&&now-r.at<6000))r.ans[me]=q.a;
+    if(q.op=='stop'&&r.ph=='play'){r.ans[me]=q.a;r.ph='fix';r.stopper=me;r.at=now;r.until=now+45000;r.done={}}
+    if(q.op=='fix'&&r.ph=='fix'){r.fix[me]=q.f;r.done[me]=1}
+    if(q.op=='vote'&&r.ph=='vote'){r.votes[me]=q.votes;r.done[me]=1}
+    if(q.op=='leave')drop(me);
+    else if(r.p.includes(me))r.seen[me]=now;
+    r.p.filter(n=>r.seen[n]&&now-r.seen[n]>60000).forEach(drop);
+    r.host=r.p.includes(r.owner)?r.owner:r.p[0];
+    const all=r.p.length>0&&r.p.every(n=>r.done&&r.done[n]);
+    if(r.ph=='fix'&&(now>r.until||all&&now-r.at>6000)){r.ph='vote';r.done={}}
+    else if(r.ph=='vote'&&(all||q.op=='close'&&host)){
+      r.ph='end';
+      Object.keys(r.ans).forEach(p=>{r.pts[p]=0;r.res[p]=r.cats.map((c,i)=>{
+        if(!(r.ans[p]||[])[i])return'';
+        const n={v:0,d:0,e:0};Object.keys(r.votes).forEach(w=>{const x=w!=p&&r.votes[w][p+'|'+i];if(x)n[x]++});
+        const k=n.v>n.d&&n.v>n.e?'v':n.e>n.v&&n.e>n.d?'e':'d';
+		const txt=x=>String((r.fix[x]||[])[i]||(r.ans[x]||[])[i]||'').toLowerCase().replace(/ñ/g,'1').normalize('NFD').replace(/[^a-z0-9]/g,'');
+        const mine=txt(p),rep=mine&&Object.keys(r.ans).some(x=>x!=p&&txt(x)==mine);
+        r.pts[p]+=k=='v'?(rep?0.5:1):k=='e'?-1:0;return k;
+      });r.tot[p]=(r.tot[p]||0)+r.pts[p]});
+    }
+    put('ch_'+r.id,r);
+    return{ch:1,r:r,left:Math.max(0,Math.ceil((r.until-now)/1000))||0};
+  }finally{lock.releaseLock()}
+}
+function doPost(e){try{return handlePost(e)}catch(err){return out({error:String(err)})}}
+function handlePost(e){
+  const q=JSON.parse(e.postData.contents);
+  if(q.action=='chanton')return out(chanton(q));
+  if(q.action=='solo')return out(solo(q));
+  if(q.action=='read'){const pr=PropertiesService.getScriptProperties(),k='mb_'+q.name,b=JSON.parse(pr.getProperty(k)||'{}'),v=b[q.from];if(v&&(v.t||v)<=q.t){delete b[q.from];pr.setProperty(k,JSON.stringify(b))}return out({})}
+  if(q.action=='words'){const lock=LockService.getScriptLock();lock.waitLock(10000);try{let w=read('leximix_f3d_palabras.txt',{});if(!w.multi)w={multi:w,solo:{}};(q.add||[]).forEach(x=>{const t=x.solo?w.solo:w.multi;if(!t[x.w])t[x.w]={d:x.d,by:x.by}});if((q.add||[]).length)write('leximix_f3d_palabras.txt',w);const all={};Object.keys(w.solo).forEach(k=>all[k]=Object.assign({solo:true},w.solo[k]));return out({words:Object.assign(all,w.multi)})}finally{lock.releaseLock()}}
+  if(q.action=='match')return out(match(q));
+  if(q.action!='save')return out(game(q));
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const d=read('leximix.json',{});
+    const a=q.db.reset||0,b=d.reset||0;
+    if(a<b)return out({ok:false});
+    if(a>b){
+      const it=folder().getFiles();
+      while(it.hasNext()){const f=it.next(),n=f.getName();if(n.indexOf('chat_')==0){CA.remove(n);f.setTrashed(true)}}
+      CA.remove('room');write('leximix_hist.json',{games:q.db.games||[]});write('leximix.json',Object.assign({},q.db,{games:[]}));return out({ok:true});
+    }
+    const base=(q.db.t||0)>=(d.t||0)?q.db:d;
+    const clean=Object.assign({},d.clean);
+    Object.keys(q.db.clean||{}).forEach(n=>clean[n]=Math.max(clean[n]||0,q.db.clean[n]));
+    const add=(d.games||[]).concat(q.db.games||[]);
+    if(add.length||JSON.stringify(clean)!=JSON.stringify(d.clean||{})){
+      const g={};read('leximix_hist.json',{games:[]}).games.concat(add).forEach(x=>{const o=g[x.id];if(o&&(o.hv||0)>(x.hv||0)){x.hid=o.hid;x.hv=o.hv;x.del=o.del}else if(o&&o.hid&&!x.hv)x.hid=1;g[x.id]=Object.assign({},o,x);if(x.del){delete g[x.id].board;delete g[x.id].log}});
+      write('leximix_hist.json',{games:Object.values(g).filter(x=>!(Date.parse(x.date)<=clean[x.user]))});
+    }
+    base.games=[];base.clean=clean;
+    const m=Object.assign({},d.matches);
+    Object.keys(q.db.matches||{}).forEach(k=>{const x=q.db.matches[k];if(!m[k]||x.rev>m[k].rev)m[k]=x});
+    base.matches=m;
+    const ca=q.db.ct||0,cb=d.ct||0;base.cfg=ca>cb?q.db.cfg:d.cfg||q.db.cfg;base.ct=Math.max(ca,cb);write('leximix.json',base);return out({ok:true});
+  }finally{lock.releaseLock()}
+}
+function game(q){
+  const now=Date.now(),seen=(k,n)=>now-(cget(k+n)||0)<20000,on=n=>seen('on_',n),gone=n=>!cget('in_'+n);
+  (q.invite||[]).forEach(n=>cput('inv_'+n,{from:q.name,t:now},60));
+  if(q.action=='sess'){
+    const P=PropertiesService.getScriptProperties(),k='se_'+q.name;
+    if(q.op=='logout'){if(P.getProperty(k)==q.dev){P.deleteProperty(k);CA.remove(k)}return {ok:true}}
+    const u=cget('use_'+q.name);if(u&&u!=q.dev)return {playing:true};
+    P.setProperty(k,q.dev);cput(k,q.dev,600);return {ok:true};
+  }
+  if(q.action=='use'){
+    if(q.name)touch(q.name);
+    const lock=LockService.getScriptLock();lock.waitLock(10000);
+    try{
+      let ok=true;
+      if(q.name){const k='use_'+q.name,cur=cget(k);
+        if(q.release){if(cur==q.dev)CA.remove(k)}else if(cur&&cur!=q.dev)ok=false;else cput(k,q.dev,45)}
+      let owner=null;if(q.who){const sk='se_'+q.who;owner=cget(sk);if(!owner){owner=PropertiesService.getScriptProperties().getProperty(sk);if(owner)cput(sk,owner,600)}}
+      return{ok:ok,owner:owner,last:lastAll(),busy:(q.names||[]).filter(n=>{const v=cget('use_'+n);return v&&v!=q.dev})};
+    }finally{lock.releaseLock()}
+  }
+  if(q.action=='presence'){
+    let inv=null;
+    if(q.name){touch(q.name);cput('on_'+q.name,now,60);if(q.rx)inv=cget('inv_'+q.name);}
+    return{online:(q.names||[]).filter(on),inv:inv};
+  }
+  const room=()=>cget('room')||{p:[],v:0,s:null};
+  let r=room();
+  if(q.leave||q.state||!r.p.includes(q.name)||!r.s&&r.p.some(n=>n!=q.name&&gone(n))){
+    const lock=LockService.getScriptLock();lock.waitLock(10000);
+    try{
+      r=room();
+      if(!r.p.includes(q.name)&&(r.p.every(gone)||r.s&&r.s.over))r={p:[],v:r.v+(r.s?1:0),s:null};
+      if(!r.s)r.p=r.p.filter(n=>n==q.name||!gone(n));
+      if(q.leave){
+        if(r.p.includes(q.name)){
+          r.p=r.p.filter(n=>n!=q.name);
+        }
+      }else{
+        if(!r.p.includes(q.name)){if(r.s&&!r.s.names.includes(q.name)||r.p.length>3)return{full:true};r.p.push(q.name)}
+        if(q.state&&q.v==r.v){r.s=q.state;r.v++}
+      }
+      cput('room',r);
+    }finally{lock.releaseLock()}
+  }
+  if(q.leave){CA.remove('in_'+q.name);return{}}
+  cput('on_'+q.name,now,60);cput('in_'+q.name,now,60);cput('live_'+q.name,q.live||[],60);
+  const live=[];r.p.forEach(n=>{if(n!=q.name)live.push(...(cget('live_'+n)||[]))});
+  const c=r.s?chatRoom(q,[...r.s.names].sort()):null;
+  return{p:r.p,on:r.p.filter(n=>seen('in_',n)),v:r.v,s:r.v==q.v?null:r.s,live:live,
+    online:r.s?[]:(q.names||[]).filter(n=>on(n)&&!r.p.includes(n)),
+    chat:c&&c.v!=q.cv?{v:c.v,m:c.m.filter(m=>m.t>(c.clear[q.name]||0)&&(!m.to||m.to==q.name||m.from==q.name))}:null};
+}
+function touch(n){
+  if(cget('ls_'+n))return;cput('ls_'+n,1,60);
+  PropertiesService.getScriptProperties().setProperty('ls_'+n,String(Date.now()));CA.remove('lastAll');
+}
+function lastAll(){
+  let m=cget('lastAll');if(m)return m;
+  m={};const p=PropertiesService.getScriptProperties().getProperties();
+  Object.keys(p).forEach(k=>{if(k.indexOf('ls_')==0)m[k.slice(3)]=Number(p[k])});
+  cput('lastAll',m,60);return m;
+}
+function solo(q){
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{const a=read('leximix_solo.json',{}),g=a[q.name]||{};let ch=false;
+    Object.keys(q.games||{}).forEach(k=>{const p=q.games[k];if(!g[k]||(p.at||0)>(g[k].at||0)){g[k]=p;ch=true}});
+    if(ch){a[q.name]=g;write('leximix_solo.json',a)}
+    return{games:g};
+  }finally{lock.releaseLock()}
+}
+function match(q){
+  const now=Date.now(),k=n=>'m_'+q.id+'_'+n;
+  if(q.bye){CA.remove(k(q.name));return{}}
+  cput(k(q.name),{t:now,live:q.live||[],rev:q.rev||0},60);
+  const on=[],live=[];let rev=0;
+  q.names.forEach(n=>{const x=cget(k(n));if(x&&now-x.t<20000){on.push(n);if(n!=q.name){live.push(...x.live);rev=Math.max(rev,x.rev)}}});
+  const c=chatRoom(q,q.names.slice().sort());
+  return{on:on,live:live,rev:rev,chat:c.v!=q.cv?{v:c.v,m:c.m.filter(m=>m.t>(c.clear[q.name]||0)&&(!m.to||m.to==q.name||m.from==q.name))}:null};
+}
+function chatRoom(q,pair){
+  const f='chat_'+pair.join('_')+'.json';
+  let c=cget(f);
+  if(c&&!q.msg&&!q.clear)return c;
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    c=cget(f)||read(f,{v:1,m:[],clear:{}});
+    let changed=false;
+    if(q.msg&&!c.m.some(m=>m.id==q.msg.id)){c.m.push({id:q.msg.id,from:q.name,m:String(q.msg.m).slice(0,200),t:Date.now(),to:String(q.msg.to||''),d:String(q.msg.d).slice(0,10)});changed=true;
+      const pr=PropertiesService.getScriptProperties(),g=q.action=='match'&&q.id!='dm'?q.id:'';
+      if(pair.length==2||g)(q.msg.to?[q.msg.to]:pair.filter(n=>n!=q.name)).forEach(n=>{const k='mb_'+n,b=JSON.parse(pr.getProperty(k)||'{}');b[q.name]={t:c.m[c.m.length-1].t,g:g};pr.setProperty(k,JSON.stringify(b))})}
+    if(q.clear){c.clear[q.name]=Date.now();changed=true}
+    if(changed){
+      const low=Math.min(...pair.map(n=>c.clear[n]||0)),days=[...new Set(c.m.map(m=>m.d))].sort().slice(-5);
+      c.m=c.m.filter(m=>m.t>low&&days.includes(m.d)).slice(-250);c.v++;write(f,c);
+    }
+    cput(f,c);return c;
+  }finally{lock.releaseLock()}
+}
+===== FIN ===== */
 document.querySelector(".hico").src=document.querySelector('link[rel="icon"]').href;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const LANG={es:'Español',en:'English',it:'Italiano'};
