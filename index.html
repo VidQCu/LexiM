@@ -105,7 +105,7 @@ body.chz-on #mygames{display:none!important}body.chz-on #solo{flex:1;font-size:0
 .ur{display:grid;grid-template-columns:30px 1fr auto auto;align-items:center;gap:6px;border-bottom:1px solid #dde8e5;padding:8px 0}
 .ur b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur>span,.rl{display:flex;gap:4px;border-left:1px solid #dde8e5;padding-left:6px}
 #box .ic{background:none;border:2px solid transparent;box-shadow:none;border-radius:50%;width:34px;height:34px;min-width:0;padding:0;font-size:18px}
-#box .rl .ic:not(.on){opacity:.45}#box .ic.on{border-color:#a9c4bd;opacity:1}#au,#ac{min-width:0;flex:1 1 110px}</style>
+#box .rl .ic:not(.on){opacity:.45}#box .ic.on{border-color:#a9c4bd;opacity:1}#au,#apw{min-width:0;flex:1 1 110px}</style>
 <style>#box .ic.off{position:relative;filter:grayscale(1);opacity:.55}#box .ic.off::after{content:"";position:absolute;left:5px;right:5px;top:50%;border-top:3px solid #333;transform:rotate(-45deg)}</style>
 <style>#tiles{gap:22px}#tiles .nb{position:absolute;top:-7px;right:-7px;font:14px sans-serif;font-style:normal}
 .ud{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.ud span{cursor:pointer}</style>
@@ -115,10 +115,16 @@ body.chz-on #mygames{display:none!important}body.chz-on #solo{flex:1;font-size:0
 .fw{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:4px 0 12px}.fw .lt{width:26px;height:29px;margin:0;font-size:16px}.fw b{margin:0 10px 0 4px}</style>
 <style>.pl{display:grid;gap:2px;justify-content:center;margin:10px 0 4px;padding:4px}.pl .lt{grid-row:var(--r);grid-column:var(--c);width:100%;height:auto;aspect-ratio:1;margin:0;font-size:min(17px,3.8vw)}
 .pl i{margin:-3px;border:3px dashed var(--w);border-radius:6px;pointer-events:none;z-index:1}</style>
+<style>#tw{position:fixed;inset:0;z-index:50;background:#0008;display:flex;gap:8px;flex-wrap:wrap;align-content:center;justify-content:center;padding:20px}#tw .lt{width:52px;height:58px;font-size:26px;margin:0}
+.gr{display:flex;align-items:center;gap:6px;border-bottom:1px solid #dde8e5;padding:4px 0;font-size:13px}.gr span{flex:1}</style>
+<style>.vb{gap:0;padding:0;border:1px solid #0b3b3c}.vb i{box-sizing:border-box;min-width:0;border:1px solid #0b3b3c!important;font-style:normal;line-height:1}
+.vb b{line-height:1}.vb sup{position:absolute;top:-.3em;left:100%;margin-left:-.1em;font-size:.5em;line-height:1;background:#fff;color:#123;border-radius:2px;padding:0 1px}
+.vb.f3d .DP b{color:#fff}.vb i[data-tw]{cursor:pointer}#board .c:not(.new):not(.lw){box-shadow:0 0 0 1px #0b3b3c}
+#mo{position:fixed;inset:0;z-index:60;background:#0007;display:grid;place-items:center;padding:16px}#mo>div{background:#fdfaf1;color:#143c3a;border-radius:16px;padding:16px;width:min(420px,100%);max-height:80vh;overflow:auto;overflow-wrap:anywhere}</style>
 </head><body>
 <main id="home" class="card">
  <h1 id="title"><img class="hico" alt="" draggable="false">LexiMix</h1> <div style="display:flex;justify-content:center;align-items:center;gap:8px"><div id="who"></div><button class="s" id="inb" hidden></button></div>
- <div class="row"><select id="user" class="g"></select><button class="s" id="plus" aria-label="Nuevo usuario">+</button><input type="password" id="pw" class="g" placeholder="Contraseña" hidden><button class="s" id="eye" aria-label="Ver contraseña" hidden>👁</button></div>
+ <div class="row"><select id="user" class="g"></select><input type="password" id="pw" class="g" placeholder="Contraseña" hidden><button class="s" id="eye" aria-label="Ver contraseña" hidden>👁</button><button class="s" id="plus" aria-label="Nuevo usuario">+</button></div>
  <div class="row" id="newrow" style="display:none"><input id="nu" class="g" maxlength="20" placeholder="Nuevo nombre de usuario"><input id="npw" type="password" class="g" maxlength="10" placeholder="Contraseña (4 a 10)"><label class="ck"><input type="checkbox" id="nreq" checked disabled> Exigir contraseña</label><button class="s" id="add">Crear</button></div>
  <div class="row"><select id="mode" class="g"><option value="">Jugar solo</option><option value="facil">Contra CPU: normal</option><option value="normal">Contra CPU: difícil</option></select><button id="solo">Jugar</button></div><small id="bt" style="text-align:center;display:block"></small><div style="display:flex;gap:8px"><button id="multi" style="flex:1">🌐 Multijugador</button></div><div id="off" style="display:contents"></div>
  <div style="display:flex;gap:8px"><button class="s" id="opts" style="flex:1">Opciones de juego</button></div><button class="s" id="help" title="📖 Cómo jugar" aria-label="Cómo jugar">?</button><button class="s" id="best">Mejores puntajes</button><button class="s" id="adm" hidden>Administración</button>
@@ -161,7 +167,7 @@ function applyClean(c){db.clean=db.clean||{};for(const n in c||{})db.clean[n]=Ma
 async function hist(q=''){
  if(!server)return;
  try{const d=await(await get('?action=hist'+q)).json();if(!d.games||(d.reset||0)!==(db.reset||0))return;
-  const g={};db.games.forEach(x=>g[x.id]=x);d.games.forEach(x=>{if(!g[x.id]?.hid)g[x.id]={...g[x.id],...x,up:1}});db.games=Object.values(g);applyClean(d.clean);await kv('db',db)}catch(e){}
+  const g={};db.games.forEach(x=>g[x.id]=x);d.games.forEach(x=>{const o=g[x.id];if(!o||(x.hv||0)>(o.hv||0)||(x.hv||0)===(o.hv||0)&&!o.hid)g[x.id]={...o,...x,up:1}});db.games=Object.values(g);applyClean(d.clean);await kv('db',db)}catch(e){}
 }
 const norm=s=>s.trim().toUpperCase().replace(/Ñ/g,'#').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/#/g,'Ñ');
 function parse(txt){const s=new Set;for(const l of txt.split(/\r?\n/)){const w=norm(l.split(/[\/\s,;]/)[0]);if(/^[A-ZÑ]{2,15}$/.test(w))s.add(w)}return s}
@@ -205,12 +211,18 @@ async function wiki(l,w){
  }
  return '';
 }
-async function define(word){
- const w=word.toLowerCase(),langs=G?.langs||conf().langs,q=encodeURIComponent(w),k=langs+w;
- ask(`<h2>${esc(word)}</h2><div id="df">Buscando…</div><p>${[db.cfg.rae&&`<a href="https://dle.rae.es/${q}" target="_blank" rel="noopener">Ver en RAE</a>`,db.cfg.goo&&`<a href="https://www.google.com/search?q=define+${q}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' · ')}</p>`);
- const el=$('#df');
+async function define(word,lang,over){
+ const w=word.toLowerCase(),langs=lang?[lang]:G?.langs||conf().langs,k=langs+w;
+ const body=`<h2>${esc(word)}</h2><div id="df">Buscando…</div><div id="dlk">${defLinks(w,true)}</div>`;
+ let root;
+ if(over){ // encima del visor de partidas, sin cerrarlo
+  $('#mo')?.remove();const d=document.createElement('div');d.id='mo';d.innerHTML=`<div>${body}<button>Cerrar</button></div>`;document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d||e.target.closest('button'))d.remove()};root=d;
+ }else{ask(body);root=$('#box')}
+ const el=root.querySelector('#df'),links=root.querySelector('#dlk');
  if(!defs[k]){const a=await Promise.all(langs.map(l=>wiki(l,w).catch(()=>'')));if(a.join(''))defs[k]=a.join('')}
- el.innerHTML=defs[k]||'No se encontró definición o no hay conexión.';gHelp();
+ el.innerHTML=defs[k]||`<p>No se encontró definición o no hay conexión.</p><a class="gbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('define '+w)}">🔎 Revisar en Google</a>`;
+ if(!defs[k])links.style.display='none';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-def]');if(b&&!b.closest('#box')&&db.cfg.def!==false)define(b.dataset.def)});
 function status(m){$('#status').textContent=m}
@@ -298,7 +310,10 @@ let hold;$('#title').onpointerdown=()=>hold=setTimeout(gate,3000);
 $('#title').oncontextmenu=e=>e.preventDefault();
 const TILES={p:['pinfo','ⓘ Mis partidas pendientes'],g:['mygames','T Mis partidas terminadas'],w:['wbtn','abc Palabras jugadas'],u:['ubtn','👥 Jugadores']},tilesOf=c=>!c.tiles?Object.keys(TILES):c.tiles.includes('u')||c.tiles.includes('-u')?c.tiles:[...c.tiles,'u'];
 const tileChecks=c=>`<div>Botones del Home:<br>${Object.entries(TILES).map(([k,t])=>`<label class="ck"><input type="checkbox" class="fk" value="${k}" ${tilesOf(c).includes(k)?'checked':''}> ${t[1]}</label>`).join('')}</div>`;
-const fields=c=>`<div class="two"><label>Tablero <select id="fb">${Object.entries(BOARDS).map(([k,b])=>`<option value="${k}" ${k===c.board?'selected':''}>${b[0]}</option>`).join('')}</select></label>
+// Misma lista y mismos valores, solo agrupados a la vista
+const boardOptions=sel=>{const opt=([k,b])=>`<option value="${k}" ${k===sel?'selected':''}>${b[0]}</option>`,all=Object.entries(BOARDS),own=['f3d','chanton'];
+ return `<optgroup label="LexiMix (tipo Scrabble)">${all.filter(([k])=>!own.includes(k)).map(opt).join('')}</optgroup><optgroup label="Otros juegos">${all.filter(([k])=>own.includes(k)).map(opt).join('')}</optgroup>`};
+const fields=c=>`<div class="two"><label>Tablero <select id="fb">${boardOptions(c.board)}</select></label>
 <label id="fzl" style="${c.board==='f3d'?'display:none':''}">Tamaño <select id="fz">${[[15,'Clásico 15×15'],[11,'Mini 11×11 (60 fichas)'],[17,'Grande 17×17']].map(([v,t])=>`<option value="${v}" ${v===(c.size||15)?'selected':''}>${t}</option>`).join('')}</select></label></div>
 <div>Idiomas (de 1 a 3):<br>${Object.entries(LANG).map(([k,n])=>`<label class="ck"><input type="checkbox" class="fl" value="${k}" ${c.langs.includes(k)?'checked':''}> ${n}${dict[k]?'':' (sin cargar)'}</label>`).join('')}</div>
 <div class="tm"><label><input type="checkbox" id="ft" ${c.timed?'checked':''}> Tiempo por turno: <b id="tv">${c.time}</b> s</label><input type="range" min="20" max="50" id="fs" value="${c.time}" oninput="tv.textContent=value"></div>`;
@@ -336,8 +351,8 @@ async function checkTurns(){
  const n=G?me:$('#user').value;if(!server||!n||document.hidden||turnBusy)return;turnBusy=true;
  try{const r=await(await get('?action=turns&name='+encodeURIComponent(n))).json();
   if(r.turns){turnList={n,l:r.turns};
-   inbox={n,m:r.inbox||{}};
-   for(const f of newFrom(n)){const v=inbox.m[f],k=n+f+msgT(v),open=$('#chat').style.display==='block'&&G&&(v.g?v.g===G.id:G.names.includes(f));if(open||chatWith===f){const x=store('lm_read');x[n+'|'+f]=msgT(v);store('lm_read',x)}else if(!told.has(k)){told.add(k);toast('💬 Mensaje de '+esc(f));navigator.vibrate?.(200)}}
+   inbox={n,m:r.inbox||{}};for(const f in inbox.m)if(msgT(inbox.m[f])<=(store('lm_read')[n+'|'+f]||0))ackRead(n,f,msgT(inbox.m[f]));
+   for(const f of newFrom(n)){const v=inbox.m[f],k=n+f+msgT(v),open=$('#chat').style.display==='block'&&G&&(v.g?v.g===G.id:G.names.includes(f));if(open||chatWith===f){const x=store('lm_read');x[n+'|'+f]=msgT(v);ackRead(n,f,msgT(v));store('lm_read',x)}else if(!told.has(k)){told.add(k);toast('💬 Mensaje de '+esc(f));navigator.vibrate?.(200)}}
    if(!G&&!multi)home();
    announce(n,r.turns);
    if(!G&&r.turns.some(m=>!(db.matches?.[m.id]?.rev>=m.rev))){await pull();if(!G)drawOff()}
@@ -350,7 +365,7 @@ const openD=new Set;
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?openD.add(k):openD.delete(k)},true);
 const fold=(k,title,body)=>`<details data-k="${esc(k)}" ${openD.has(k)?'open':''}><summary>${title}</summary>${body}</details>`;
 const groups=(list,key,row,pre,icon)=>{const m={};list.forEach(x=>(m[key(x)]=m[key(x)]||[]).push(x));return Object.entries(m).map(([k,l])=>fold(pre+k,`👤 ${esc(k)} ${icon(l)}`,l.map(row).join(''))).join('')};
-const gameRow=g=>`<div class="row"><span class="g">${new Date(g.date).toLocaleDateString()} · ${esc(g.res||'')}${g.level?' · CPU '+(g.level==='facil'?'normal':'difícil'):''} · <b>${g.score}</b> pts</span><button class="s" data-g="${esc(g.id)}">Ver</button></div>`;
+const gameRow=g=>`<div class="row"><span class="g">${new Date(g.date).toLocaleDateString()} · ${esc(g.res||'')}${g.level?' · CPU '+(g.level==='facil'?'normal':'difícil'):''} · <b>${g.score}</b> pts<br><small>${boardName(g)}</small></span><button class="s" data-g="${esc(g.id)}">Ver</button></div>`;
 const newest=l=>l.sort((a,b)=>b.date.localeCompare(a.date));
 function offHTML(){
  const done=newest(db.games.filter(g=>g.user===me&&g.end!=='abandono'&&(g.mode==='off'||!g.mode&&g.rivals?.length&&g.rivals[0]!=='CPU')));
@@ -359,26 +374,21 @@ function offHTML(){
   fold('new','➕ Nueva partida',(offSel.size?'<p>'+[...offSel].map(esc).join(', ')+'</p>':'')+'<div class="row"><button class="s" id="pick">Seleccionar usuarios</button><button id="mk">Crear partida</button></div>')+
   fold('done',`🏁 Partidas terminadas (${done.length})`,groups(done,g=>g.rivals.join(', '),gameRow,'d:',l=>`(${l.length})`)||'<p>Aún no hay.</p>')+'</div>';
 }
-async function meaning(w,l){
- const d=$('#def'),api=`https://${l}.wiktionary.org/w/api.php?format=json&origin=*&action=query&`;d.textContent='Buscando…';let html='<p>No se encontró una definición.</p>';
- try{const q=await(await fetch(api+'list=search&srlimit=20&srsearch='+encodeURIComponent(w))).json(),t=q.query.search.map(x=>x.title).find(x=>norm(x)===w)||w.toLowerCase();
-  const r=await(await fetch(api+'prop=extracts&explaintext=1&titles='+encodeURIComponent(t))).json(),x=Object.values(r.query.pages)[0].extract;
-  if(x)html=`<b>${esc(t)}</b><div style="white-space:pre-wrap;max-height:30vh;overflow:auto">${esc(x.trim().slice(0,1500))}</div><small>Fuente: Wikcionario (CC BY-SA)</small>`}catch(e){html='<p>Sin conexión con el Wikcionario.</p>'}
- d.innerHTML=html+(l==='es'?`<p><a target="_blank" rel="noopener" href="https://dle.rae.es/${encodeURIComponent(w.toLowerCase())}">Consultar en la RAE</a></p>`:'');gHelp();d.scrollIntoView({block:'nearest'});
-}
+const defLinks=(w,found)=>{const q=encodeURIComponent(w.toLowerCase());return `<p>${[found&&db.cfg.rae&&`<a href="https://dle.rae.es/${q}" target="_blank" rel="noopener">Ver en RAE</a>`,db.cfg.goo&&`<a href="https://www.google.com/search?q=define+${q}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' · ')}</p>`};
+const meaning=(w,l)=>define(w.toUpperCase(),l,true);
 async function viewer(g){
  const back=$('#modal').style.display==='none'?null:$('#mgl')?myGames:$('#hsc')?($('#furl')?admin:()=>$('#best').click()):null;
  if(!g.board&&!g.log&&server){toast('Consultando la partida…');await Promise.race([hist('&user='+encodeURIComponent(g.user)+'&id='+encodeURIComponent(g.id)),new Promise(f=>setTimeout(f,5000))]);g=db.games.find(y=>y.id===g.id)||g}
  if(!g.board&&!g.log?.length)return toast('Partida no admitida (versión antigua)');
  const f=g.bt==='f3d',names={pasa:'pasó',cambio:'cambió fichas',fallido:'palabra no válida','no válida':'intento no válido','tiempo agotado':'tiempo agotado'};
- const board=g.board?`<div class="vb ${f?'f3d':''}" style="--n:${g.size||15}">${g.board.map((t,i)=>{const k=g.prem?.[i]||'';return`<i class="${k}">${t?`<b>${t.l}${stack(t.h)}</b>`:k&&f?(k==='TP'?3:2):k}</i>`}).join('')}</div>`:'<p>Partida anterior: no guardó el tablero.</p>';
- const shownP=ask(`<h2>${new Date(g.date).toLocaleString()}</h2>${g.level?'<p>CPU: '+(g.level==='facil'?'normal':'difícil')+'</p>':''}<p>${(g.finals||[[g.user,g.score]]).map(([n,v])=>esc(n)+': <b>'+v+'</b>').join(' | ')}</p>${board}<div class="row"><button id="ord" ${g.board?'':'hidden'}>Revisar orden de jugadas</button></div><div id="turns" ${g.board?'hidden':''}>${(g.log||[]).map((t,i)=>`<div class="hi">${i+1}. <b>${esc(t.player)}</b> ${names[t.type]||'+'+t.points} ${(t.words||[]).map(w=>`<button class="s" data-def="${esc(w)}" data-l="${t.lang||'es'}">${esc(w)}</button>`).join(' ')}</div>`).join('')||'Sin jugadas guardadas.'}<p><small>Toca una palabra para ver su significado.</small></p></div><div id="def"></div>`);
+ const board=g.board?`<div class="vb ${f?'f3d':''}" style="--n:${g.size||15}">${g.board.map((t,i)=>{const k=g.prem?.[i]||'';return`<i class="${k}"${t?.h>1?` data-tw="${esc([...'?'.repeat(Math.max(0,t.h-1-(t.p||'').length)),...(t.p||''),t.l].join(' - '))}" title="Torre: ${esc([...'?'.repeat(Math.max(0,t.h-1-(t.p||'').length)),...(t.p||''),t.l].join(' - '))}"`:''}>${t?`<b>${t.l}${stack(t.h)}</b>`:k&&f?(k==='TP'?3:2):k}</i>`}).join('')}</div>`:'<p>Partida anterior: no guardó el tablero.</p>';
+ const shownP=ask(`<h2>${new Date(g.date).toLocaleString()}</h2><p>${{solo:'En solitario',cpu:'Contra la CPU',multi:'Multijugador',off:'Por turnos'}[g.mode]||''} · ${boardName(g)}</p>${g.level?'<p>CPU: '+(g.level==='facil'?'normal':'difícil')+'</p>':''}<p>${(g.finals||[[g.user,g.score]]).map(([n,v])=>esc(n)+': <b>'+v+'</b>').join(' | ')}</p>${board}<div class="row"><button id="ord" ${g.board?'':'hidden'}>Revisar orden de jugadas</button></div><div id="turns" ${g.board?'hidden':''}>${(g.log||[]).map((t,i)=>`<div class="hi">${i+1}. <b>${esc(t.player)}</b> ${names[t.type]||'+'+t.points} ${(t.words||[]).map(w=>`<button class="s" data-def="${esc(w)}" data-l="${t.lang||'es'}">${esc(w)}</button>`).join(' ')}</div>`).join('')||'Sin jugadas guardadas.'}<p><small>Toca una palabra para ver su significado.</small></p></div><div id="def"></div>`);
  $('#ord').onclick=()=>$('#turns').hidden=!$('#turns').hidden;
  if(back){await shownP;if($('#modal').style.display==='none')back()}
 }
 document.addEventListener('click',e=>{const g=!e.target.closest('[data-x]')&&e.target.closest('[data-g]'),d=e.target.closest('[data-def]');if(g){const x=db.games.find(y=>y.id===g.dataset.g);if(x)viewer(x)}else if(d&&d.closest('#box')&&$('#def'))meaning(d.dataset.def,d.dataset.l)});
 $('#eye').onclick=()=>$('#pw').type=$('#pw').type==='password'?'text':'password';
-const mine=(n=me)=>newest(db.games.filter(g=>g.user===n&&!g.hid&&g.end!=='abandono'&&(g.mode==='solo'||g.mode==='cpu'||!g.mode&&(!g.rivals?.length||g.rivals[0]==='CPU'))));
+const mine=(n=me)=>newest(db.games.filter(g=>canon(g.user)===n&&!g.hid&&g.end!=='abandono'&&(g.mode==='solo'||g.mode==='cpu'||!g.mode&&(!g.rivals?.length||g.rivals[0]==='CPU'))));
 async function myGames(){
  if(!me||!auth())return;
  const html=()=>{const l=mine(),part=(t,c)=>`<h2>${t}</h2>`+(l.filter(g=>(g.rivals?.[0]==='CPU')===c).map(gameRow).join('')||'<p>Aún no hay.</p>');return `<div id="mgl"><p>${esc(me)}</p>`+part('En solitario',false)+part('Contra la CPU',true)+'</div>'};
@@ -388,7 +398,8 @@ const asked=new Set;let inbox={n:'',m:{}},chatWith='';const told=new Set;
 const store=(k,v)=>{try{if(v)localStorage[k]=JSON.stringify(v);return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}};
 const newFrom=n=>inbox.n===n?Object.keys(inbox.m).filter(f=>msgT(inbox.m[f])>(store('lm_read')[n+'|'+f]||0)):[];
 const msgT=v=>v?.t||v||0;
-const markRead=(f,t)=>{const x=store('lm_read');x[me+'|'+f]=Math.max(t,x[me+'|'+f]||0);store('lm_read',x);if(!G&&!multi)paintInbox()};
+const ackRead=(n,from,t)=>{if(server&&t)post({action:'read',leave:true,name:n,from,t}).catch(()=>{})};
+const markRead=(f,t)=>{const x=store('lm_read');if(t>(x[me+'|'+f]||0))ackRead(me,f,t);x[me+'|'+f]=Math.max(t,x[me+'|'+f]||0);store('lm_read',x);if(!G&&!multi)paintInbox()};
 function paintInbox(){const l=newFrom($('#user').value),b=$('#inb');b.hidden=!l.length;b.textContent='💬 '+l.length;b.title='Mensajes de '+l.join(', ')}
 function announce(n,list){
  if(!n)return;const fresh=list.filter(m=>myTurn(m,n)&&m.id!==G?.id&&!turnSeen.has(n+m.id+m.rev));fresh.forEach(m=>turnSeen.add(n+m.id+m.rev));
@@ -454,10 +465,12 @@ setInterval(async()=>{
 $('#opts').onclick=async()=>{me=$('#user').value;const p=ask('<h2>Opciones de juego</h2>'+fields(conf())+tileChecks(conf())+'<button class="s" id="dm">💬 Chat</button>',[['Guardar',1],['Cancelar']]);$('#box').style.maxWidth='430px';
  $('#box').lastChild.prepend($('#dm'));$('#dm').onclick=dm;let f;const b=$('#box').lastChild.children[1],o=b.onclick;b.onclick=()=>{f=readFields();o()};if(await p){pref=f;try{localStorage.lm_pref=JSON.stringify(f)}catch(e){}home()}};
 const END={completa:'Juego completo',abandono:'Finalizado por abandono','rendición':'Terminado por rendición'};
-function scores(adm){const by={};db.games.filter(g=>g.score>0&&!g.hid&&(!g.end||g.end==='completa')).forEach(g=>(by[g.user]=by[g.user]||[]).push(g));
+function scores(adm){const by={};db.games.filter(g=>g.score>0&&!g.hid&&(!g.end||g.end==='completa')).forEach(g=>(by[canon(g.user)]=by[canon(g.user)]||[]).push(g));
  return Object.entries(by).map(([u,l])=>[u,l.sort((a,b)=>b.score-a.score).slice(0,6)]).sort((a,b)=>b[1][0].score-a[1][0].score).map(([u,l])=>`<div class="hs"><b>${esc(u)}</b>${l.map(g=>{const w=esc(g.words.join(', ')||'Sin palabras');return`<span title="Ver partida" data-g="${esc(g.id)}">${g.score}<small>${new Date(g.date).toLocaleDateString()}</small>${adm?`<button data-x="${esc(g.id)}">✕</button>`:''}</span>`}).join('')}</div>`).join('')||'<p>Aún no hay partidas completas.</p>'}
-async function record_of(n){await hist();const l=db.games.filter(g=>g.user===n).sort((a,b)=>b.date.localeCompare(a.date));
- ask(`<h2>Historial de ${esc(n)}</h2>`+(l.map(g=>`<div class="hi"><b>${g.res||'—'}</b>${g.res==='Completado Forzado'?'':' · '+END[g.end||'completa']} · ${new Date(g.date).toLocaleString()}<br>${(g.finals||[[n,g.score]]).map(([x,v])=>esc(x)+': '+v).join(' | ')}<br><small>Palabras: ${esc(g.words.join(', ')||'ninguna')}</small></div>`).join('')||'<p>Sin partidas registradas.</p>'),[['Volver',1]]).then(v=>v&&admin())}
+async function record_of(n,fresh){const al=aliases(n);
+ if(!fresh)setTimeout(()=>Promise.all(al.map(a=>hist('&user='+encodeURIComponent(a)))).then(()=>{if($('#hname')&&$('#modal').style.display!=='none')record_of(n,true)}));
+ const l=db.games.filter(g=>al.includes(g.user)&&!g.hid&&!g.del).sort((a,b)=>b.date.localeCompare(a.date));
+ ask(`<h2 id="hname">Historial de ${esc(n)}${al[1]?' ('+esc(al[1])+')':''}</h2>`+(l.map(g=>`<div class="hi"><b>${g.res||'—'}</b>${g.res==='Completado Forzado'?'':' · '+END[g.end||'completa']} · ${new Date(g.date).toLocaleString()}<br>${(g.finals||[[n,g.score]]).map(([x,v])=>esc(canon(x))+': '+v).join(' | ')}<br><small>Palabras: ${esc(g.words.join(', ')||'ninguna')}</small></div>`).join('')||'<p>Sin partidas registradas.</p>'),[['Volver',1]]).then(v=>v&&admin())}
 $('#box').addEventListener('click',e=>{const x=e.target.closest('[data-x]'),w=e.target.closest('[data-w]');
  if(x){const g=db.games.find(g=>g.id===x.dataset.x);if(g){g.hid=1;delete g.up;save(true);admin()}}else if(w)toast(w.dataset.w)});
 function manual(){
@@ -465,7 +478,7 @@ function manual(){
  const val={};c.langs.forEach(l=>DIST[l].split(' ').forEach(x=>{const[,L,,v]=x.match(/(\D)(\d+):(\d+)/);val[L]=Math.min(val[L]??99,+v)}));
  const by={};for(const L in val)(by[val[L]]=by[val[L]]||[]).push(L);
  const S=(t,h,o)=>`<details ${o?'open':''}><summary>${t}</summary>${h}</details>`;
- ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.45</small></h2>'+
+ ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.58</small></h2>'+
  S('Chantón / Párame la mano',`<p>Elige ese tablero en Opciones y marca las categorías. Sale una letra y todos escriben a la vez una palabra por categoría. Quien las completa todas pulsa <b>¡Chantón!</b> y los demás se detienen.</p><p>Si crees que no existe palabra para una categoría con esa letra, pulsa <b>✖</b> (↺ para deshacer). El grupo también lo califica: ✅ si está de acuerdo, ❌ si conoce una.</p><p>Hay 45 s para corregir errores de teclado. Todos ven lo escrito y la corrección, y el grupo decide si es justa.</p><p><b>Sean tolerantes:</b> “Annnabeeel” o “Ana el” por “Anabel” pueden valer si la intención es clara.</p><p>Cada respuesta ajena se califica: ✅ válida suma 1, 🤔 dudosa 0, ❌ errada resta 1. Decide la mayoría; si hay empate, queda dudosa. Gana quien tenga más puntos, haya parado o no.</p><p>En línea se juega por invitación. Si recargas o cierras sin querer, tienes 1 minuto para volver. No guarda historial ni tiene chat.</p>`)+
  S('1. Objetivo',`<p>Forma palabras cruzadas con tus 7 fichas y suma más puntos que los demás.</p><p>${casa()}</p>`,1)+
  S('2. Antes de empezar',`<p>Elige tu usuario (o créalo con <b>+</b>). En <b>Opciones de juego</b> escoge:</p><p>• Tamaño: mini 11×11 (60 fichas), clásico 15×15 o grande 17×17.<br>• Tablero: Clásico, Diamante, Cruz, Anillos o Minimal (pocas casillas especiales, en lugares al azar).<br>• De 1 a 3 idiomas y tiempo por turno (20 a 50 s).</p><p><b>Modos:</b> solo, multijugador offline por turnos (sin reloj, cada quien juega cuando se conecta), contra la CPU (normal o difícil) o multijugador de 2 a 4. Los juegos por turnos están en <b>🌐 Multijugador</b>, sección <b>Juegos offline</b>. En la sala de espera invitas a quien esté en línea y quien la creó pulsa <b>Comenzar partida</b>; mandan sus opciones.</p>`)+
@@ -499,12 +512,12 @@ ${sec('red','🌐 Conexión y multijugador',`<label><input type="checkbox" id="f
 <label>URL de Apps Script<br><input id="furl" style="width:100%" value="${esc(db.cfg.url)}"></label>
 <div class="row"><button id="test">Probar y actualizar diccionarios</button></div>`)}
 ${sec('dic','📚 Diccionarios',`<div class="row"><span>Diccionario TXT</span><select id="dl">${Object.entries(LANG).map(([k,n])=>`<option value="${k}">${n}</option>`)}</select> <label class="file">📂 Elegir archivo<input type="file" id="df" accept=".txt" hidden></label></div>`)}
-${sec('users','👥 Usuarios',`<div class="row"><input id="au" maxlength="20" placeholder="Nombre"><input id="ac" type="password" maxlength="10" placeholder="Contraseña"><span class="rl"><button class="ic on" data-nr="jugador" title="Jugador">👤</button><button class="ic" data-nr="admin" title="Administrador">🛡️</button></span><button id="ab">Crear</button></div>
+${sec('users','👥 Jugadores',`<div class="row"><input id="au" maxlength="20" placeholder="Nombre"><input id="apw" type="password" maxlength="10" placeholder="Contraseña"><span class="rl"><button class="ic on" data-nr="jugador" title="Jugador">👤</button><button class="ic" data-nr="admin" title="Administrador">🛡️</button></span><button id="ab">Crear</button></div>
 <label class="ck"><input type="checkbox" id="areq" checked ${db.cfg.nopass?'':'disabled'}> Exigir contraseña</label><br><label class="ck"><input type="checkbox" id="anp" ${db.cfg.nopass?'checked':''}> Habilitar uso sin Contraseña</label>
 ${db.users.map((u,i)=>`<div class="ur"><button class="ic" data-i="${i}" title="Historial">ⓘ</button><b title="${esc(u.name)}">${esc(u.name)} ${u.pass?'🔒':''}</b><span><button class="ic ${u.role==='admin'?'':'on'}" data-role="${i}" data-v="jugador" title="Jugador">👤</button><button class="ic ${u.role==='admin'?'on':''}" data-role="${i}" data-v="admin" title="Administrador">🛡️</button></span><span><button class="ic" data-ed="${i}" title="Editar">📝</button><button class="ic ${u.hidden?'off':''}" data-eye="${i}" title="${u.hidden?'Mostrar':'Ocultar'} en la lista">👁️</button><button class="ic" data-del="${i}" title="Eliminar">⛔</button></span></div>`).join('')}`)}
 ${sec('chz','✋ Categorías Chantón','<div id="chadm"></div>')}
 ${sec('top','🏆 Mejores puntajes',`<div id="hsc">${scores(true)}</div>`)}
-${sec('mant','⚙️ Mantenimiento','<div class="row"><button class="s" id="rst">Reinicializar app</button></div>')}
+${sec('mant','⚙️ Mantenimiento','<div class="row"><button class="s" id="rst">Reinicializar app</button> <button class="s" id="mgg">Administrar Partidas</button></div>')}
 <div class="asave"><button id="sv">Guardar parámetros</button></div>`);fillScores(true);
  const apply=()=>{Object.assign(db.cfg,readFields(),{url:$('#furl').value.trim(),multi:$('#fm').checked,full:$('#ff').checked,chat:$('#fc').checked,nopass:db.cfg.nopass,def:$('#fd').checked,rae:$('#frae').checked,goo:$('#fgoo').checked,tries:+$('#fr').value});pref={};try{delete localStorage.lm_pref}catch(e){}};
  $('#rst').onclick=async()=>{
@@ -537,14 +550,15 @@ ${sec('mant','⚙️ Mantenimiento','<div class="row"><button class="s" id="rst"
  $('#box').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>record_of(db.users[b.dataset.i].name));
  $('#box').querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const u=db.users[b.dataset.eye];u.hidden=!u.hidden;save(true);home();admin()});
  $('#box').scrollTop=y;
+ if($('#mgg'))$('#mgg').onclick=()=>manageGames();
  const taken=(n,me)=>db.users.some(y=>y!==me&&y.name.toLowerCase()===n.toLowerCase());
  let nr='jugador';$('#box').querySelectorAll('[data-nr]').forEach(x=>x.onclick=()=>{nr=x.dataset.nr;$('#box').querySelectorAll('[data-nr]').forEach(y=>y.classList.toggle('on',y===x))});
  $('#anp').onchange=e=>{db.cfg.nopass=e.target.checked;db.ct=Date.now();save(true);$('#areq').disabled=!e.target.checked;if(!e.target.checked)$('#areq').checked=true};
- $('#ab').onclick=()=>{const n=$('#au').value.trim(),c=$('#ac').value.trim();if(!n||n.length>20||taken(n))return toast('Escribe un nombre que no exista (máximo 20)');const err=pwError(c,!db.cfg.nopass||$('#areq').checked);if(err)return toast(err);const u={name:n,role:nr};setPw(u,c);db.users.push(u);save(true);home();admin()};
+ $('#ab').onclick=()=>{const n=$('#au').value.trim(),c=$('#apw').value.trim();if(!n||n.length>20||taken(n))return toast('Escribe un nombre que no exista (máximo 20)');const err=pwError(c,!db.cfg.nopass||$('#areq').checked);if(err)return toast(err);const u={name:n,role:nr};setPw(u,c);db.users.push(u);save(true);home();admin()};
  $('#box').querySelectorAll('[data-ed]').forEach(b=>b.onclick=async()=>{admin.y=$('#box').scrollTop;const u=db.users[b.dataset.ed],old=!u.pass?'Sin contraseña':u.pv||'No disponible: se creó antes de esta versión';
-  const p=form(`<h2>Editar usuario</h2><label>Nombre <input id="rn" maxlength="20" value="${esc(u.name)}"></label><label>Nueva contraseña <input type="password" id="rc" maxlength="10"></label> <button class="ic" id="old" title="Contraseña actual: ${esc(old)}">ⓘ</button><br><small>Vacío: no cambia.${db.cfg.nopass?' Un guion (-): quita la contraseña.':''}</small>`);
+  const p=form(`<h2>Editar jugador</h2><label>Nombre <input id="rn" maxlength="20" value="${esc(u.name)}"></label><label>Nueva contraseña <input type="password" id="rc" maxlength="10"></label> <button class="ic" id="old" title="Contraseña actual: ${esc(old)}">ⓘ</button><br><small>Vacío: no cambia.${db.cfg.nopass?' Un guion (-): quita la contraseña.':''}</small>`);
   $('#old').onclick=()=>toast('Contraseña actual: '+esc(old));const v=await p;
-  if(v){const del=v.rc==='-'&&db.cfg.nopass,err=v.rc&&!del?pwError(v.rc):'';if(err)toast(err);else{if(v.rn&&!taken(v.rn,u))u.name=v.rn;if(del)setPw(u,'');else if(v.rc)setPw(u,v.rc);save(true);home()}}admin()});
+  if(v){const del=v.rc==='-'&&db.cfg.nopass,err=v.rc&&!del?pwError(v.rc):'';if(err)toast(err);else{if(v.rn&&v.rn!==u.name&&!taken(v.rn,u)){u.prev=[...(u.prev||[]).filter(x=>x!==v.rn),u.name];u.name=v.rn}if(del)setPw(u,'');else if(v.rc)setPw(u,v.rc);save(true);home()}}admin()});
 }
 $('#adm').onclick=()=>auth()&&admin();
 $('#pw').addEventListener('input',()=>home());
@@ -582,7 +596,7 @@ function newGame(names){
  return{vals,draw,id:''+Date.now(),n:0,names,board_type:c.board,size,...layout(c.board,size),langs:c.langs,timer:c.timed?c.time:0,board:Array(size*size).fill(null),bag,racks:names.map(()=>bag.splice(0,7)),scores:names.map(()=>0),words:names.map(()=>[]),log:[],turn:first,passes:0,tries:0,maxTries:c.tries||2,chat:!!c.chat,surN:[0,0],out:[],sur:null,endReq:null,over:false}}
 const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const idx=()=>multi||G.async?G.names.indexOf(me):0;
-const can=()=>G&&!G.over&&!G.endReq&&!G.sur&&!out(me)&&!(G.cpu&&G.turn===1)&&(!multi&&!G.async||G.turn===idx());
+const can=()=>G&&!G.vote&&!G.over&&!G.endReq&&!G.sur&&!out(me)&&!(G.cpu&&G.turn===1)&&(!multi&&!G.async||G.turn===idx());
 const rack=()=>[...G.racks[idx()]].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 const tile=id=>G.racks[idx()].find(t=>t.id===id);
 async function start(isMulti){
@@ -726,7 +740,7 @@ function checkAlone(r){
 }
 function commit(){if(G.async){G.rev++;db.matches=db.matches||{};db.matches[G.id]=clone(G);save()}if(multi){outq=JSON.parse(JSON.stringify(G));sync()}render()}
 function statsHTML(n){
- const l=db.games.filter(g=>g.user===n&&!g.hid),c=f=>l.filter(f).length,full=g=>!g.end||g.end==='completa';
+ const l=db.games.filter(g=>canon(g.user)===n&&!g.hid),c=f=>l.filter(f).length,full=g=>!g.end||g.end==='completa';
  const top=o=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];return e?`${esc(e[0])} (${e[1]})`:'—'},played={},won={},lost={},by={};
  let game=null,move=null,moveG=null;
  for(const g of l){
@@ -772,6 +786,39 @@ function playHTML(e,g){
  const frame=(x,i)=>{const p=x.a[0],q=x.a[x.a.length-1];return `<i style="--w:${colors[i%5]};grid-area:${(p/n|0)-r0+1}/${p%n-c0+1}/${(q/n|0)-r0+2}/${q%n-c0+2}"></i>`};
  return `<div class="pl" style="grid-template-columns:repeat(${w},minmax(0,30px))">${cells.map(tile).join('')}${best.sel.map(frame).join('')}</div>`;
 }
+async function manageGames(){
+ const open=new Set,loaded=new Set;let counts={};
+ const size=(bt,n)=>(BOARDS[bt]?.[0]||'Clásico')+(bt==='f3d'?'':` ${n||15}×${n||15}`),cpu=l=>'CPU '+(l==='facil'?'normal':'difícil');
+ const kind=g=>({solo:'Solo',cpu:cpu(g.level),multi:'Multijugador',off:'Por turnos'})[g.mode]||(g.rivals?.length?'Con rivales':'Tipo no registrado');
+ const vs=(l,n)=>{const o=(l||[]).filter(x=>x!==n&&x!=='CPU');return o.length?' · contra '+esc(o.join(', ')):''};
+ const live=n=>[
+  ...Object.values(db.matches||{}).filter(m=>!m.del&&!m.over&&m.names.some(x=>canon(x)===n)).map(m=>({t:`Por turnos · ${size(m.board_type,m.size)}${vs(m.names,n)}`,k:'m:'+m.id})),
+  ...Object.keys(paused).filter(k=>aliases(n).includes(k.split('|')[0])&&has(k)).map(k=>{const x=paused[k].G;return{t:`${x.cpu?cpu(x.level):'Solo'} · ${size(x.board_type,x.size)}`,k:'p:'+k}})];
+ const recs=n=>newest(db.games.filter(g=>!g.del&&canon(g.user)===n));
+ const total=n=>counts&&aliases(n).some(a=>counts[a]!==undefined)?aliases(n).reduce((t,a)=>t+(counts[a]||0),0):recs(n).length;
+ const paint=()=>{if(!$('#mga'))return;
+  const orphans=[...new Set([...Object.keys(counts),...db.games.filter(g=>!g.del).map(g=>g.user)])].filter(x=>!db.users.some(u=>u.name===canon(x)));
+  $('#mga').innerHTML=db.users.map(({name:u,hidden})=>{const tag=esc(u)+(hidden?' <small>(oculto)</small>':'');
+   if(!loaded.has(u))return `<div class="gr"><span><b>${tag}</b> (${total(u)})</span><button class="s" data-v="${esc(u)}">Verificar</button></div>`;
+   const l=recs(u);return `<details data-u2="${esc(u)}" ${open.has(u)?'open':''}><summary><b>${tag}</b> (${l.length+live(u).length})</summary>${live(u).map(x=>`<div class="gr"><span>🟡 <b>En juego</b><br><small>${x.t}</small></span><button class="ic" data-l="${esc(x.k)}" title="Borrar">⛔</button></div>`).join('')}${l.map(g=>`<div class="gr"><span>${new Date(g.date).toLocaleDateString()} · ${g.score} pts · <b>Terminada</b><br><small>${kind(g)} · ${size(g.bt,g.size)}${vs(g.rivals,g.user)}<br>${g.board||g.ok?'✅ Compatible':'⚠️ Versión anterior'}${g.hid?' · oculta':''}</small></span><button class="ic ${g.hid?'off':''}" data-h="${esc(g.id)}" title="${g.hid?'Mostrar':'Ocultar'}">👁️</button><button class="ic" data-k="${esc(g.id)}" title="Borrar">⛔</button></div>`).join('')}</details>`}).join('')
+  +orphans.map(x=>`<div class="gr"><span>⚠️ Nombre que no está en la base: <b>${esc(x)}</b></span><select data-as="${esc(x)}"><option value="">Asignar a…</option>${db.users.map(u=>`<option>${esc(u.name)}</option>`).join('')}</select></div>`).join('');
+  $('#mga').querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open.add(d.dataset.u2):open.delete(d.dataset.u2))};
+ const p=ask('<h2>Administrar Partidas</h2><div id="mga"></div>');paint();
+ if(server)get('?action=count').then(x=>x.json()).then(x=>{if(x.counts){counts=x.counts;paint()}}).catch(()=>{});
+ $('#mga').onchange=async e=>{const x=e.target.dataset.as,u=db.users.find(u=>u.name===e.target.value);if(!x||!u)return;u.prev=[...(u.prev||[]),x];loaded.delete(u.name);await save(true);paint()};
+ $('#mga').addEventListener('click',async e=>{const v=e.target.closest('[data-v]');if(!v)return;const n=v.dataset.v;v.disabled=true;v.textContent='Cargando…';
+  await Promise.all(aliases(n).flatMap(a=>[hist('&user='+encodeURIComponent(a)),syncSolo(a)]));loaded.add(n);open.add(n);paint()});
+ $('#mga').onclick=async e=>{const b=e.target.closest('[data-h],[data-k],[data-l]');if(!b)return;
+  if(b.dataset.l){if(b.dataset.sure!=='1'){b.dataset.sure=1;return toast('Toca ⛔ otra vez para cerrar la partida')}
+   const id=b.dataset.l.slice(2);if(b.dataset.l[0]==='p')drop(id);else{const m=db.matches[id];db.matches[id]={id,rev:m.rev+1000,del:1};await save(true)}return paint()}const g=db.games.find(x=>x.id===(b.dataset.h||b.dataset.k));if(!g)return;
+  if(b.dataset.k){if(b.dataset.sure!=='1'){b.dataset.sure=1;return toast('Toca ⛔ otra vez para borrar')}g.del=1;g.hid=1;g.log=[];g.words=[];delete g.board}else g.hid=g.hid?0:1;
+  g.hv=Date.now();delete g.up;paint();await save(true)};
+ await p;admin();
+}
+const canon=n=>db.users.some(u=>u.name===n)?n:db.users.find(u=>u.prev?.includes(n))?.name||n;
+const aliases=n=>[n,...(db.users.find(u=>u.name===n)?.prev||[])];
+const boardName=g=>g.bt?(BOARDS[g.bt]?.[0]||g.bt)+(g.bt==='f3d'?'':` ${g.size||15}×${g.size||15}`):'Tablero no registrado';
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tw]');if(t)toast('Torre: '+t.dataset.tw)});
 function userStats(){
  const all=shown();
  ask(`<h2>👥 Jugadores: ${all.length}</h2><input id="uq" placeholder="Buscar jugador…"><div id="um"></div><div id="us"></div>`);
@@ -839,6 +886,7 @@ function render(){
  ['ok','back','pass','swap'].forEach(x=>$('#'+x).disabled=!can());
  if(G.over)record();
  keep();
+ checkVote();
 }
 function analyze(){
  const n=N();
@@ -875,12 +923,44 @@ $('#ok').onclick=async()=>{
  if(!can())return;const a=analyze();if(a.err)return toast(a.err);const turn=lastN;
  let l=G.langs[0];if(G.langs.length>1)l=await ask('<h2>¿En qué idioma validamos?</h2>',G.langs.map(x=>[LANG[x],x]));
  if(!l||turn!==lastN||!can())return;
- const bad=a.words.filter(w=>!dict[l].has(w.w)).map(w=>w.w);
+ const bad=a.words.filter(w=>!dict[l].has(w.w)&&!(G.board_type==='f3d'&&extra[w.w]&&(!multi&&!G.async||!extra[w.w].solo))).map(w=>w.w);
  if(bad.length){
+  if(G.board_type==='f3d'&&!multi&&!G.async&&await ask(`<h2>${bad.join(', ')}</h2><p>No está en ${LANG[l]}. ¿Validarla y guardarla para tus partidas en solitario?</p>`,[['Sí, validar',1],['No, contar como intento']])){
+   if(turn!==lastN||!can())return;bad.forEach(w=>extra[w]={d:'',by:me,solo:true});syncWords();return play(a,l)}
+  if(turn!==lastN||!can())return;
+  if(G.board_type==='f3d'&&(multi||G.async)&&active().length>1&&await ask(`<h2>${bad.join(', ')}</h2><p>No está en ${LANG[l]}. Puedes pedir que los demás la validen.</p>`,[['Pedir validación',1],['No, contar como intento']])){
+   const v=await form('<h2>Describe la palabra</h2><p>Los demás verán este texto.</p><input id="vd" maxlength="200">');
+   if(!v||turn!==lastN||!can())return;if(!v.vd?.trim())return toast('Escribe la descripción para pedir validación');
+   G.vote={id:Date.now(),by:me,words:bad,desc:v.vd.trim(),l,pend:clone(pend),votes:{}};commit();return toast('Esperando la validación…')}
+  if(turn!==lastN||!can())return;
   const left=(G.maxTries||2)-++G.tries;if(left>0){G.log.push({player:me,type:'no válida',words:bad,lang:l});commit();return ask(`<h2>Palabra no válida</h2><p>${bad.join(', ')} no está en ${LANG[l]}. Intentos restantes: ${left}.</p>`)}
   G.passes++;ask('<h2>Turno terminado</h2><p>Sin más intentos: 0 puntos.</p>');return next({type:'fallido',words:bad,lang:l,points:0})}
  play(a,l);
 };
+let extra={},voting=0;
+async function syncWords(add){
+ extra={...(await kv('f3dw')),...extra};const mineW=Object.entries(extra).map(([w,x])=>({w,...x}));
+ if(server)try{const r=await post({action:'words',leave:true,add:add||mineW});if(r.words)extra={...extra,...r.words}}catch(e){}
+ await kv('f3dw',extra);
+}
+setTimeout(syncWords,4000);
+async function checkVote(){
+ const v=G?.vote;if(!v||G.over||voting===v.id)return;
+ if(v.by!==me){
+  if(v.votes[me]!==undefined||out(me)||!G.names.includes(me))return;voting=v.id;
+  const ok=await ask(`<h2>¿Aceptas ${esc(v.words.join(', '))}?</h2><p>${esc(v.by)} dice: ${esc(v.desc)}</p>`,[['Aceptar','s'],['Rechazar','n']]);
+  voting=0;if(ok&&G?.vote?.id===v.id){G.vote.votes[me]=ok==='s';commit()}return}
+ const voters=active().map(i=>G.names[i]).filter(n=>n!==me),need=voters.length>2?2:1,got=voters.map(n=>v.votes[n]),yes=got.filter(x=>x===true).length,no=got.filter(x=>x===false).length;
+ if(yes<need&&no<=voters.length-need&&voters.length)return;
+ voting=v.id;G.vote=null;pend=v.pend;
+ if(yes>=need||!voters.length){const a=analyze();v.words.forEach(w=>extra[w]={d:v.desc,by:v.by});syncWords();if(!a.err){toast('Palabra aceptada');play(a,v.l)}}
+ else{pend={};G.passes++;next({type:'fallido',words:v.words,lang:v.l,points:0});ask('<h2>Palabra rechazada</h2><p>No fue validada: pierdes el turno con 0 puntos.</p>')}
+}
+document.addEventListener('click',e=>{
+ const open=$('#tw');if(open)return open.remove();
+ const c=e.target.closest('#board [data-c]');if(!c||!G||sel!==null&&sel!==undefined)return;const k=+c.dataset.c,t=G.board[k];
+ if(pend[k]||!(t?.h>1))return;const d=document.createElement('div');d.id='tw';d.innerHTML=[...'?'.repeat(Math.max(0,t.h-1-(t.p||'').length)),...(t.p||''),t.l].map(x=>`<span class="lt">${esc(x)}</span>`).join('');document.body.appendChild(d);
+});
 function play(a,l){
  const i=G.turn,used=[],cells=Object.keys(pend).map(Number);for(const c in pend){const p=pend[c];const o=G.board[c];G.board[c]=G.board_type==='f3d'?{l:p.l,v:p.v,h:(o?.h||0)+1,p:(o?.p||'')+(o?.l||'')}:{l:p.l,v:p.v};used.push(p.id)}
  G.racks[i]=G.racks[i].filter(t=>!used.includes(t.id)).concat(G.bag.splice(0,used.length));
