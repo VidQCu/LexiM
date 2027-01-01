@@ -141,6 +141,17 @@ body:not(.out) :is(#urow,#newrow,#lg,#best),body.out #sess,body.guest :is(#multi
 #gnav button.bl{position:absolute;right:56px;top:10px;z-index:11;background:none;font-size:18px}#gnav .bl small{background:#ff5da2;color:#fff;border-radius:8px;padding:0 4px;font:800 10px Nunito,sans-serif;vertical-align:top}
 @media(max-width:480px){#hdr.nav>#bar{padding:8px 66px 8px 86px}#gnav button.bl{right:10px;top:46px}}
 body:has(#gnav .bl) #tbell{display:none!important}
+/* Iconos de turno y chat: juntos a la derecha, solo emoji */
+#hdr #cbtn,#hdr #gnav button.bl,#tbell{display:flex;align-items:center;justify-content:center;gap:1px;width:28px;height:28px;padding:0;margin:0;border:0;background:none;box-shadow:none;color:#173b3a;font:800 16px Nunito,sans-serif;line-height:1}
+#hdr #cbtn,#hdr #gnav button.bl{position:absolute;top:50%;transform:translateY(-50%);z-index:11}
+#hdr #cbtn{right:6px}
+#hdr #gnav button.bl{right:6px}
+#hdr:has(#cbtn) #gnav button.bl{right:38px}
+#hdr #cbtn small,#hdr #gnav .bl small{position:absolute;top:-2px;right:-3px;background:#ff5da2;color:#fff;border-radius:8px;padding:1px 4px;font:800 9px Nunito,sans-serif}
+#hdr.nav>#bar,#hdr>#bar:has(#cbtn),body:has(#tbell:not([style*="display: none"])) #hdr>#bar{padding-right:74px}
+/* Aviso de turno de respaldo: mismo sitio y aspecto, sin botón amarillo */
+#tbell{width:auto;min-width:28px;white-space:nowrap;font-size:13px;top:calc(28px + env(safe-area-inset-top,0px))!important;right:calc(max(8px,50vw - 310px) + 6px)!important;z-index:11!important}
+body:has(#cbtn) #tbell{right:calc(max(8px,50vw - 310px) + 38px)!important}
 #home #reload{left:10px;top:10px;width:30px;height:30px;padding:0;background:none;border:1px solid #8aa;box-shadow:none;color:inherit;display:grid;place-items:center;font-size:16px}
 
 .h2hb{display:block;width:100%;margin-top:10px;padding:7px;box-shadow:none;font-size:14px}
@@ -164,7 +175,8 @@ body:has(#gnav .bl) #tbell{display:none!important}
  <div class="row"><select id="mode" class="g"><option value="">Jugar solo</option><option value="facil">Contra CPU: normal</option><option value="normal">Contra CPU: difícil</option></select><button id="solo">Jugar</button></div><small id="bt" style="text-align:center;display:block"></small><div style="display:flex;gap:8px"><button id="multi" style="flex:1">🌐 Multijugador</button></div><div id="off" style="display:contents"></div>
  <div style="display:flex;gap:8px"><button class="s" id="opts" style="flex:1">Opciones de juego</button></div><button class="s" id="help" title="📖 Cómo jugar" aria-label="Cómo jugar">?</button><button class="s" id="best">Mejores puntajes</button><button class="s" id="mybest">Mis mejores puntajes</button><button class="s" id="adm" hidden>Administración</button>
  <div id="tiles"><button class="tile" id="pinfo" title="Mis partidas pendientes" aria-label="Mis partidas pendientes" hidden>ⓘ<small>1</small></button><button class="tile" id="mygames" hidden title="Mis partidas terminadas" aria-label="Mis partidas terminadas">T<small>1</small></button><button class="tile" id="wbtn" title="Palabras jugadas" aria-label="Palabras jugadas">abc<small>1</small></button><button class="tile" id="ubtn" title="Jugadores" aria-label="Jugadores">👥<small>1</small></button><button class="tile" id="cbt" title="Chat" aria-label="Chat">💬<small>1</small></button></div>
- <p id="status" style="text-align:center">Cargando…</p>
+ <p id="status" style="text-align:center; margin-top:8px;">Cargando…</p>
+ <small id="ver" style="position:absolute;right:24px;bottom:6px;font-size:10px;opacity:.4;pointer-events:none;display:block!important">by DXM v0.0.71</small>
 </main>
 <main id="game">
  <div id="hdr"><div id="gnav"></div><div id="bar"></div></div><div id="board"></div>
@@ -550,7 +562,7 @@ function manual(){
  const val={};c.langs.forEach(l=>DIST[l].split(' ').forEach(x=>{const[,L,,v]=x.match(/(\D)(\d+):(\d+)/);val[L]=Math.min(val[L]??99,+v)}));
  const by={};for(const L in val)(by[val[L]]=by[val[L]]||[]).push(L);
  const S=(t,h,o)=>`<details ${o?'open':''}><summary>${t}</summary>${h}</details>`;
- ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.66</small></h2>'+
+ ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.71</small></h2>'+
  S('Chantón / Párame la mano',`<p>Elige ese tablero en Opciones y marca las categorías. Sale una letra y todos escriben a la vez una palabra por categoría. Quien las completa todas pulsa <b>¡Chantón!</b> y los demás se detienen.</p><p>Si crees que no existe palabra para una categoría con esa letra, pulsa <b>✖</b> (↺ para deshacer). El grupo también lo califica: ✅ si está de acuerdo, ❌ si conoce una.</p><p>Hay 45 s para corregir errores de teclado. Todos ven lo escrito y la corrección, y el grupo decide si es justa.</p><p><b>Sean tolerantes:</b> “Annnabeeel” o “Ana el” por “Anabel” pueden valer si la intención es clara.</p><p>Cada respuesta ajena se califica: ✅ válida suma 1, 🤔 dudosa 0, ❌ errada resta 1. Decide la mayoría; si hay empate, queda dudosa. Gana quien tenga más puntos, haya parado o no.</p><p>En línea se juega por invitación. Si recargas o cierras sin querer, tienes 1 minuto para volver. No guarda historial ni tiene chat.</p>`)+
  S('1. Objetivo',`<p>Forma palabras cruzadas con tus 7 fichas y suma más puntos que los demás.</p><p>${casa()}</p>`,1)+
  S('2. Antes de empezar',`<p>Elige tu usuario (o créalo con <b>+</b>). En <b>Opciones de juego</b> escoge:</p><p>• Tamaño: mini 11×11 (60 fichas), clásico 15×15 o grande 17×17.<br>• Tablero: Clásico, Diamante, Cruz, Anillos o Minimal (pocas casillas especiales, en lugares al azar).<br>• De 1 a 3 idiomas y tiempo por turno (20 a 50 s).</p><p><b>Modos:</b> solo, multijugador offline por turnos (sin reloj, cada quien juega cuando se conecta), contra la CPU (normal o difícil) o multijugador de 2 a 4. Los juegos por turnos están en <b>🌐 Multijugador</b>, sección <b>Juegos offline</b>. En la sala de espera invitas a quien esté en línea y quien la creó pulsa <b>Comenzar partida</b>; mandan sus opciones.</p>`)+
@@ -1048,7 +1060,7 @@ function render(){
  $('#bar').innerHTML=(multi?G.names.map(n=>(out(n)?'🏳️ ':online.includes(n)?'🟢 ':'🔴 ')+esc(n)).join(' &nbsp; ')+'<br>':'')+G.names.map((n,k)=>`${G.async?(online.includes(n)?'🟢 ':'⚪ '):''}<span data-u="${esc(n)}">${esc(n)}</span>: ${G.scores[k]}`).join(' | ')+` | Bolsa: ${G.bag.length}<br>`+
   (G.over?result().join('. '):G.sur?(G.sur.by===idx()?`Esperando respuesta a tu rendición (intento ${G.surN[idx()]} de 3)`:`${esc(G.names[G.sur.by])} quiere rendirse. <button id="sy">Aceptar</button> <button class="s" id="sn">Rechazar</button>`):G.endReq?(mine?`Ya no hay más turnos disponibles. ¿Desea finalizar y validar ganador? <button id="yes">Finalizar</button> <button class="s" id="no">Seguir</button>`:`Esperando confirmación de ${esc(G.names[asker])}`):`Turno de ${esc(G.names[G.turn])} <span id="clock"></span>${G.async?'<br><small>Partida por turnos, sin límite de tiempo</small>':''}`);
  if(G.cpu&&G.turn===1&&!G.over&&!G.endReq&&cpuFor!==lastN){cpuFor=lastN;setTimeout(cpuMove,700,lastN)}
- if(multi&&G.chat||G.async)$('#bar').innerHTML+=`<button id="cbtn" class="${unread?'new':'s'}">💬${unread?' '+unread:''}</button>`;
+ if(multi&&G.chat||G.async)$('#bar').innerHTML+=`<button id="cbtn" class="${unread?'new':'s'}">💬${unread?'<small>'+unread+'</small>':''}</button>`;
  if($('#sy')){$('#sy').onclick=()=>surrender(G.sur.by);$('#sn').onclick=()=>{G.sur=null;end=Date.now()+G.timer*1000;commit()}}
  if($('#yes')){$('#yes').onclick=()=>{G.endReq.push(asker);if(G.endReq.length>=(G.cpu?1:active().length))finish();commit()};$('#no').onclick=()=>{G.endReq=null;G.passes=0;end=Date.now()+G.timer*1000;commit()}}
  ['ok','back','pass','swap'].forEach(x=>$('#'+x).disabled=!can());
