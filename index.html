@@ -182,7 +182,7 @@ body:not(.out) :is(#urow,#newrow,#lg,#best),body.out #sess,body.guest :is(#multi
  <div style="display:flex;gap:8px"><button class="s" id="opts" style="flex:1">Opciones de juego</button></div><button class="s" id="help" title="📖 Cómo jugar" aria-label="Cómo jugar">?</button><button class="s" id="best">Mejores puntajes</button><button class="s" id="mybest">Mis mejores puntajes</button><button class="s" id="adm" hidden>Administración</button>
  <div id="tiles"><button class="tile" id="pinfo" title="Mis partidas pendientes" aria-label="Mis partidas pendientes" hidden>ⓘ<small>1</small></button><button class="tile" id="mygames" hidden title="Mis partidas terminadas" aria-label="Mis partidas terminadas">T<small>1</small></button><button class="tile" id="wbtn" title="Palabras jugadas" aria-label="Palabras jugadas">abc<small>1</small></button><button class="tile" id="ubtn" title="Jugadores" aria-label="Jugadores">👥<small>1</small></button><button class="tile" id="cbt" title="Chat" aria-label="Chat">💬<small>1</small></button><button class="tile" id="act" title="Partidas activas" aria-label="Partidas activas">▦<small>1</small></button></div>
  <p id="status" style="text-align:center; margin-top:8px;">Cargando…</p>
- <small id="ver" style="position:absolute;right:24px;bottom:6px;font-size:10px;opacity:.4;pointer-events:none;display:block!important">by DXM v0.0.75</small>
+ <small id="ver" style="position:absolute;right:24px;bottom:6px;font-size:10px;opacity:.4;pointer-events:none;display:block!important">by DXM v0.0.76</small>
 </main>
 <main id="game">
  <div id="hdr"><div id="bar"></div><div id="hfoot"><div id="hturn"></div><div id="gnav"></div><div id="hchat"></div></div></div><div id="board"></div>
@@ -290,17 +290,34 @@ async function wiki(l,w){
  }));
  return parts.join('');
 }
+function activeLangs(langs){
+ if(Array.isArray(langs)&&langs.length>1)return langs;
+ const checked=[...document.querySelectorAll('.fl:checked')].map(x=>x.value);
+ if(checked.length)return checked;
+ const c=conf()?.langs;
+ if(Array.isArray(c)&&c.length)return c;
+ if(Array.isArray(langs)&&langs.length)return langs;
+ return G?.langs||['es'];
+}
+function googleQuery(word, langs, pad=''){
+ const list=activeLangs(langs);
+ const names={es:'español',en:'ingles',it:'italiano'};
+ const label=list.map(l=>names[l]||LANG[l]||l).join(', ');
+ const w=String(word||'').trim().toLowerCase();
+ return `definicion en scrabble en ${label} para ${w}`+(pad||'');
+}
 async function define(word,lang,over){
  const w=word.toLowerCase(),langs=lang?[lang]:G?.langs||conf().langs,k=langs+w;
  const body=`<h2>${esc(word)}</h2><div id="df">Buscando…</div><div id="dlk">${defLinks(w,true)}</div>`;
  let root;
- if(over){ // encima del visor de partidas, sin cerrarlo
+ if(over){
   $('#mo')?.remove();const d=document.createElement('div');d.id='mo';d.innerHTML=`<div>${body}<button>Cerrar</button></div>`;document.body.appendChild(d);
   d.onclick=e=>{if(e.target===d||e.target.closest('button'))d.remove()};root=d;
  }else{ask(body);root=$('#box')}
  const el=root.querySelector('#df'),links=root.querySelector('#dlk');
  if(!defs[k]){const a=await Promise.all(langs.map(l=>wiki(l,w).catch(()=>'')));if(a.join(''))defs[k]=a.join('')}
- el.innerHTML=defs[k]||`<p>No se encontró definición o no hay conexión.</p><a class="gbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('define '+w)}">🔎 Revisar en Google</a>`;
+ const gLangs=activeLangs(conf().langs);
+ el.innerHTML=defs[k]||`<p>No se encontró definición o no hay conexión.</p><a class="gbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(googleQuery(w,gLangs))}">🔎 Revisar en Google</a>`;
  if(!defs[k])links.style.display='none';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-def]');if(b&&!b.closest('#box')&&conf().def!==false)define(b.dataset.def)});
@@ -574,7 +591,7 @@ function offHTML(){
   fold('new','➕ Nueva partida',(offSel.size?'<p>'+[...offSel].map(esc).join(', ')+'</p>':'')+'<div class="row"><button class="s" id="pick">Seleccionar usuarios</button><button id="mk">Crear partida</button></div>')+
   fold('done',`🏁 Partidas terminadas (${done.length})`,(doneGroups(done.slice(0,TOP))||'<p>Aún no hay.</p>')+more('off',done))+'</div>';
 }
-const defLinks=(w,found)=>{const q=encodeURIComponent(w.toLowerCase());return `<p>${[found&&conf().rae&&`<a href="https://dle.rae.es/${q}" target="_blank" rel="noopener">Ver en RAE</a>`,conf().goo&&`<a href="https://www.google.com/search?q=define+${q}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' · ')}</p>`};
+const defLinks=(w,found)=>{const q=encodeURIComponent(w.toLowerCase()),gq=encodeURIComponent(googleQuery(w));return `<p>${[found&&conf().rae&&`<a href="https://dle.rae.es/${q}" target="_blank" rel="noopener">Ver en RAE</a>`,conf().goo&&`<a href="https://www.google.com/search?q=${gq}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' · ')}</p>`};
 const meaning=(w,l)=>define(w.toUpperCase(),l,true);
 async function viewer(g){
  const back=$('#modal').style.display==='none'?null:$('#mgl')?myGames:$('#tp')?showTop.bind(null,!!$('#tp').dataset.mine):$('#hsc')?($('#furl')?admin:()=>$('#best').click()):null;
@@ -683,7 +700,7 @@ function manual(){
  const val={};c.langs.forEach(l=>DIST[l].split(' ').forEach(x=>{const[,L,,v]=x.match(/(\D)(\d+):(\d+)/);val[L]=Math.min(val[L]??99,+v)}));
  const by={};for(const L in val)(by[val[L]]=by[val[L]]||[]).push(L);
  const S=(t,h,o)=>`<details ${o?'open':''}><summary>${t}</summary>${h}</details>`;
- ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.75</small></h2>'+
+ ask('<h2>Cómo jugar <small style="font:500 11px Nunito;opacity:.6">LexiMix v0.0.76</small></h2>'+
  S('Chantón / Párame la mano',`<p>Elige ese tablero en Opciones y marca las categorías. Sale una letra y todos escriben a la vez una palabra por categoría. Quien las completa todas pulsa <b>¡Chantón!</b> y los demás se detienen.</p><p>Si crees que no existe palabra para una categoría con esa letra, pulsa <b>✖</b> (↺ para deshacer). El grupo también lo califica: ✅ si está de acuerdo, ❌ si conoce una.</p><p>Hay 45 s para corregir errores de teclado. Todos ven lo escrito y la corrección, y el grupo decide si es justa.</p><p><b>Sean tolerantes:</b> “Annnabeeel” o “Ana el” por “Anabel” pueden valer si la intención es clara.</p><p>Cada respuesta ajena se califica: ✅ válida suma 1, 🤔 dudosa 0, ❌ errada resta 1. Decide la mayoría; si hay empate, queda dudosa. Gana quien tenga más puntos, haya parado o no.</p><p>En línea se juega por invitación. Si recargas o cierras sin querer, tienes 1 minuto para volver. No guarda historial ni tiene chat.</p>`)+
  S('1. Objetivo',`<p>Forma palabras cruzadas con tus 7 fichas y suma más puntos que los demás.</p><p>${casa()}</p>`,1)+
  S('2. Antes de empezar',`<p>Elige tu usuario (o créalo con <b>+</b>). En <b>Opciones de juego</b> escoge:</p><p>• Tamaño: mini 11×11 (60 fichas), clásico 15×15 o grande 17×17.<br>• Tablero: Clásico, Diamante, Cruz, Anillos o Minimal (pocas casillas especiales, en lugares al azar).<br>• De 1 a 3 idiomas y tiempo por turno (20 a 50 s).</p><p><b>Modos:</b> solo, multijugador offline por turnos (sin reloj, cada quien juega cuando se conecta), contra la CPU (normal o difícil) o multijugador de 2 a 4. Los juegos por turnos están en <b>🌐 Multijugador</b>, sección <b>Juegos offline</b>. En la sala de espera invitas a quien esté en línea y quien la creó pulsa <b>Comenzar partida</b>; mandan sus opciones.</p>`)+
@@ -1617,7 +1634,7 @@ function fill(){
 }
 function openWords(q=''){
   collect();
-  ask(`<h2>Palabras jugadas (<b id="wn"></b>)</h2><input id="wq" placeholder="🔍 Buscar palabra" autocomplete="off" style="width:100%" value="${esc(q)}"><div class="wl" id="wl"></div>`);
+  ask(`<h2>Palabras jugadas (<b id="wn"></b>)</h2><input id="wq" placeholder="🔍 Buscar palabra ya jugada" autocomplete="off" style="width:100%" value="${esc(q)}"><div class="wl" id="wl"></div>`);
   document.querySelector('#wq').oninput=fill;
   fill();
 }
@@ -1639,8 +1656,9 @@ document.addEventListener('click',e=>{
   if(!s)return;
   hide();
   const word=s.dataset.word,q=document.querySelector('#wq').value,modal=document.querySelector('#modal');
-  define(word);
-  document.querySelector('#df').insertAdjacentHTML('beforebegin',`<p><small>${esc(who(word).join(' · '))}</small></p>`);
+  define(word).then(()=>{
+    document.querySelector('#df')?.insertAdjacentHTML('beforebegin',`<p><small>${esc(who(word).join(' · '))}</small></p>`);
+  });
   const back=new MutationObserver(()=>{
     if(modal.style.display==='none'){back.disconnect();openWords(q)}
   });
@@ -1662,7 +1680,8 @@ function check(){
     const word=el.id==='df'?box.querySelector('h2')?.textContent.trim():last;
     if(!word)return;
     const msg=(el.querySelector('p')||el).firstChild?.textContent||text;
-    el.innerHTML=`<p>${esc(msg)}</p><a class="gbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('define '+word.toLowerCase())}">🔎 Revisar en Google</a>`;
+	const gq=encodeURIComponent(googleQuery(word.toLowerCase()));
+	el.innerHTML=`<p>${esc(msg)}</p><a class="gbtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${gq}">🔎 Revisar en Google</a>`;
     const links=el.nextElementSibling;
     if(el.id==='df'&&links?.querySelector('a'))links.style.display='none';
   });
