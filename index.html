@@ -1583,4 +1583,5 @@ function holdSecs(){return Math.min(10,Math.max(3,+db.cfg.hold||3))}
 document.addEventListener('input',e=>{if(e.target.id==='hs'){db.cfg.hold=+e.target.value;$('#hv').textContent=e.target.value}});
 document.addEventListener('change',e=>{if(e.target.id==='hs'){db.ct=Date.now();save(true);toast(`Espera guardada: ${holdSecs()} s`)}});
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>
